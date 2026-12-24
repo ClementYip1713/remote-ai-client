@@ -1,6 +1,7 @@
 # Remote AI Client — design notes (Clement + Tiffany, Dec 14, 2026 ~02:00 EST)
 
-Status: IDEA ONLY, work later at Clement's direction. Born from Dec 13-14 Vast experiment
+Status: IMPLEMENTED Dec 23, 2026 at Clement's direction (C# console app, SSH.NET;
+see README.md). Remaining verification: real Vast.ai rental + Clement's laptop. Born from Dec 13-14 Vast experiment
 (Ollama CLI via SSH tunnel; Colibri via browser; local/remote confusion risk from Windows
 Ollama CLI auto-launching a local server when no server answers at OLLAMA_HOST).
 
