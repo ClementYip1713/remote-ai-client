@@ -45,13 +45,13 @@ models and exits — a quick connectivity check. `--help` for all options.
 Requires the .NET 8 SDK.
 
 ```
-dotnet build src/RemoteAiClient -c Release
+dotnet build src/RemoteAiClient_dotnet -c Release
 ```
 
 Single self-contained Windows executable (no .NET install needed on the laptop):
 
 ```
-dotnet publish src/RemoteAiClient -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+dotnet publish src/RemoteAiClient_dotnet -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
 ## Safety properties
