@@ -28,7 +28,7 @@ python3 tests/mock_server.py --port 11434 --model-id qwen3:1.7b
 
 # Magnitude mode: /inference/v1 + API key required
 python3 tests/mock_server.py --port 10100 --base-path /inference/v1 \
-    --require-api-key test-key-123
+    --model-id qwen3.6-magnitude --require-api-key test-key-123
 ```
 
 Quick checks with curl:
@@ -58,7 +58,7 @@ To reproduce on any Linux box you can SSH into:
 1. On the remote machine, start the mock on the service's real port:
    `python3 mock_server.py --port 8000` (Colibri mode). For the
    Magnitude flow, also start
-   `python3 mock_server.py --port 10100 --base-path /inference/v1 --require-api-key test-key-123`
+   `python3 mock_server.py --port 10100 --base-path /inference/v1 --model-id qwen3.6-magnitude --require-api-key test-key-123`
    (one at a time is fine — auto-detect probes Ollama 11434, then
    Colibri 8000, then Magnitude 10100).
 2. Create a throwaway key pair, add the public key to the remote
