@@ -39,7 +39,7 @@ public sealed class Options
               3. Lists the server's models (you pick if there are several),
                  then drops you at a chat prompt that always shows where
                  you are, e.g. [REMOTE colibri 203.0.113.10 qwen3.6-colibri].
-                 Replies stream in blue. The model's reasoning is hidden
+                 Replies stream in cyan. The model's reasoning is hidden
                  by default (a brief [thinking...] indicator only); type
                  /thinking in chat, or pass --show-thinking, to see it
                  dimmed in grey, separated from the answer.

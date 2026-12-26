@@ -282,7 +282,7 @@ a *new* server; a changed key is still refused.
   ```
 
   Connects, lists the server's models, and exits.
-- **In chat:** type messages; replies stream in blue. The model's
+- **In chat:** type messages; replies stream in cyan. The model's
   reasoning is hidden by default (a brief `[thinking...]` indicator
   only); type `/thinking` to show it dimmed in grey, separated from
   the answer, or start with `--show-thinking`. `/clear`

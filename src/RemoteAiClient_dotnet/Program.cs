@@ -346,7 +346,7 @@ internal static class Program
             {
                 showThinking = !showThinking;
                 Console.WriteLine(showThinking
-                    ? "(thinking shown — dim grey, before the blue answer)"
+                    ? "(thinking shown — dim grey, before the cyan answer)"
                     : "(thinking hidden — brief [thinking...] indicator only)");
                 continue;
             }
@@ -361,8 +361,8 @@ internal static class Program
             // Reasoning is display-only: never added to history (only the
             // answer text returned by ChatStreamAsync is). Hidden by default
             // behind a one-time [thinking...] indicator; when shown it is
-            // dim grey with a clear break before the blue answer.
-            SetColor(ConsoleColor.Blue);
+            // dim grey with a clear break before the cyan answer.
+            SetColor(ConsoleColor.Cyan);
             Console.Write("assistant> ");
             ResetColor();
             var reasoningStarted = false;
@@ -377,7 +377,7 @@ internal static class Program
                         {
                             answerStarted = true;
                             if (reasoningStarted) Console.WriteLine(); // break after thinking
-                            SetColor(ConsoleColor.Blue);
+                            SetColor(ConsoleColor.Cyan);
                         }
                         Console.Write(text);
                     },
