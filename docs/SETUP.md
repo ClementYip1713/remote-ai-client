@@ -1,0 +1,354 @@
+# Remote AI Client — setup guide
+
+Step-by-step setup for the Remote AI Client: generate an SSH key pair on
+your Windows laptop, register the public key on the server (Vast.ai or a
+generic Linux machine), start the AI service on the server, build the
+client, and connect for the first time.
+
+The client establishes the SSH connection **and** the AI chat itself. The
+remote AI API is reached only through an SSH tunnel on a random free
+local port, so local vs remote can never be mistaken. Nothing here ever
+starts a local AI server.
+
+Commands below are PowerShell on Windows 11 unless marked as running on
+the server. Run them one at a time, not chained.
+
+## 1. Prerequisites
+
+- **Windows 11 with OpenSSH client tools.** `ssh-keygen` ships with
+  Windows (Settings → System → Optional features → OpenSSH Client, if it
+  is missing). Verify in PowerShell:
+
+  ```
+  ssh-keygen --help
+  ```
+
+- **.NET 8 SDK** to build the client — or skip the SDK and use a
+  published single-file `RemoteAiClient.exe` (see section 6). Check:
+
+  ```
+  dotnet --version
+  ```
+
+- **A server** to connect to: a rented Vast.ai instance, or any Linux
+  machine you can SSH into, running one of the supported AI services
+  (Ollama, Colibri, Magnitude — section 5).
+
+## 2. Generate your SSH key pair (Windows)
+
+One key pair per purpose is good practice: a dedicated key for rented
+GPU machines, named so you can tell it apart later. This guide uses
+`id_ed25519_vast_ai` as the example name.
+
+```
+ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\id_ed25519_vast_ai -C "my-ssh-key-windows-vast-ai"
+```
+
+- `-t ed25519` — modern, fast, short keys. Recommended.
+- `-f ...` — where the private key file goes. The public key is written
+  next to it with `.pub` added.
+- `-C "..."` — a comment stored in the public key, so you can recognise
+  it later in a server's `authorized_keys` or a provider console. It is
+  a label only; it is not part of the fingerprint and changing it does
+  not change the key.
+
+`ssh-keygen` then asks for a **passphrase** (twice). Choose one:
+
+- **With a passphrase (recommended):** the private key file is encrypted
+  at rest. The client asks for the passphrase (masked entry) each time
+  it loads the key. If the file ever leaks, it is useless without the
+  passphrase.
+- **Empty passphrase:** just press Enter twice. Convenient, but anyone
+  who copies the file can use it. Only for throwaway test keys.
+
+You now have two files in `C:\Users\<you>\.ssh\`:
+
+| File | What it is | Sharing rule |
+|---|---|---|
+| `id_ed25519_vast_ai` | **Private** key | Never share, never upload, never paste anywhere |
+| `id_ed25519_vast_ai.pub` | **Public** key | Safe to share; this is what goes on servers |
+
+View / export the public key (one line, starts with `ssh-ed25519`):
+
+```
+Get-Content $env:USERPROFILE\.ssh\id_ed25519_vast_ai.pub
+```
+
+Copy that whole line — it is what you paste into Vast or into a server's
+`authorized_keys` in the next sections.
+
+Your key's fingerprint (identifies the key; cannot be used to log in or
+to reconstruct it):
+
+```
+ssh-keygen -lf $env:USERPROFILE\.ssh\id_ed25519_vast_ai.pub
+```
+
+## 3. Server side A — Vast.ai
+
+Register the public key with Vast **before** renting, so every new
+instance accepts it:
+
+1. Sign in to the Vast.ai console.
+2. Go to your account's SSH keys page (Account → SSH Keys).
+3. Add a new key: paste the full public-key line from section 2 and
+   save. Give it a recognisable name/comment if asked.
+4. Rent an instance as usual. When it is running, note from the
+   instance page:
+   - the **public IP address**,
+   - the **SSH port** (Vast maps SSH to a non-standard port, e.g.
+     `1345` — this is the `--ssh-port` value, not 22),
+   - the **username**, which on Vast is `root`.
+5. **Host-key fingerprint:** the instance page / SSH connection info
+   shows the server's host-key fingerprint. Note it — on first
+   connection the client shows the fingerprint it received and asks you
+   to confirm; compare the two before trusting (section 7).
+
+The AI service itself (Ollama etc.) still has to be installed and
+started on the instance — see section 5. It must listen on the
+instance's localhost only; the client reaches it through the tunnel.
+
+When the session is over, **destroy** the instance (not just stop it —
+a stopped instance still bills storage).
+
+## 4. Server side B — generic Linux server
+
+If the server is your own Linux machine or a plain VPS, install the
+public key into the login account's `authorized_keys`.
+
+On the server, as the user you will log in as:
+
+```
+mkdir -p ~/.ssh
+```
+
+```
+chmod 700 ~/.ssh
+```
+
+```
+touch ~/.ssh/authorized_keys
+```
+
+```
+chmod 600 ~/.ssh/authorized_keys
+```
+
+Then append your public-key line (from section 2) to that file. Paste
+it as a single line, e.g. with a text editor, or:
+
+```
+echo 'ssh-ed25519 AAAA...your-public-key-line... my-ssh-key-windows-vast-ai' >> ~/.ssh/authorized_keys
+```
+
+Make sure SSH allows public-key login. In `/etc/ssh/sshd_config` these
+should be set (they are the defaults on most distros):
+
+```
+PubkeyAuthentication yes
+```
+
+If you changed `sshd_config`, restart SSH (e.g.
+`sudo systemctl restart sshd` — service name may be `ssh` on
+Debian/Ubuntu).
+
+Note the values the client will need:
+
+- **Host:** the server's IP address or hostname.
+- **SSH port:** 22 unless you configured otherwise.
+- **Username:** the account whose `authorized_keys` you edited.
+- **Host-key fingerprint** — run this on the server and note the
+  `SHA256:...` value:
+
+  ```
+  ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+  ```
+
+## 5. AI service on the server
+
+The client talks to an OpenAI-compatible API through the SSH tunnel.
+Supported services and their default remote ports:
+
+| Service | Remote port | API base path | API key |
+|---|---|---|---|
+| Ollama | 11434 | `/v1` | none |
+| Colibri | 8000 | `/v1` | none |
+| Magnitude | 10100 | `/inference/v1` | required |
+
+Rules that apply to all three:
+
+- **Bind to localhost only** (`127.0.0.1`). These APIs are
+  unauthenticated (Magnitude's key aside) — never expose the port
+  publicly or open it in a firewall. The SSH tunnel is the only way in,
+  and that is by design.
+- **One engine owns the GPU at a time.** Running two services at once
+  can push one of them onto CPU with terrible speed.
+- If your service listens on a different port or path, tell the client
+  with `--remote-port` and `--base-path` instead of reconfiguring the
+  server.
+
+Brief start pointers (full install guides are out of scope here):
+
+- **Ollama:** install on the server, then `ollama serve` (listens on
+  `127.0.0.1:11434` by default) and pull a model, e.g.
+  `ollama pull qwen3:1.7b`.
+- **Colibri:** start its server so the API listens on `127.0.0.1:8000`
+  with your model loaded.
+- **Magnitude:** start it so the API listens on `127.0.0.1:10100`; note
+  the API key it generates — the client prompts for it (masked) when
+  the server answers `401`.
+
+**No GPU handy? Test with the mock.** `tests/mock_server.py` in this
+repo is a dependency-free Python mock of the same API (canned echo
+replies, not a real model). Run it on the server to prove the whole
+chain — key, tunnel, host-key pinning, chat — before renting anything.
+See `tests/README.md` for run modes (Colibri / Ollama / Magnitude).
+
+## 6. Build the client
+
+From the repo root on your laptop:
+
+```
+dotnet build src/RemoteAiClient_dotnet -c Release
+```
+
+Or publish a single self-contained Windows executable (no .NET install
+needed where it runs):
+
+```
+dotnet publish src/RemoteAiClient_dotnet -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
+The published `RemoteAiClient.exe` appears under
+`src\RemoteAiClient_dotnet\bin\Release\net8.0\win-x64\publish\`.
+
+## 7. First run
+
+Full command-line example (Vast-style mapped SSH port):
+
+```
+.\RemoteAiClient.exe --key C:\Users\<you>\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --user root --service auto
+```
+
+Anything you omit is prompted interactively, in this order:
+
+1. `Private key file [C:\Users\<you>\.ssh\id_ed25519]:`
+2. `Server IP address or hostname:`
+3. `Server SSH port [22]:`
+4. `SSH username [root]:`
+5. `Service (ollama / colibri / magnitude / auto) [auto]:`
+
+Pressing Enter accepts the bracketed default. Note that
+`--service auto` on the command line also counts as answered — you
+will not be prompted for the service.
+
+Then, in order:
+
+1. **Passphrase prompt** (if the key has one): masked entry, characters
+   do not echo.
+2. **Host-key confirmation (first connection to this server only).**
+   The client fetches the server's host key, shows its fingerprint,
+   and asks `Trust this host key and remember it?` Compare the
+   fingerprint with the one from the Vast instance page (section 3) or
+   from `ssh-keygen -lf` on the server (section 4) before answering
+   yes. **There is no time limit on this step** — take as long as you
+   need; the 30-second network timeout only applies to the connection
+   itself, after confirmation.
+3. The fingerprint is **pinned** in
+   `~/.remote-ai-client/known_hosts.json`
+   (`C:\Users\<you>\.remote-ai-client\known_hosts.json` on Windows).
+   Later connections to the same server verify silently
+   (`Host key verified for ...`) with no prompt.
+4. **Service detection:** with `auto`, the client probes Ollama
+   (11434), then Colibri (8000), then Magnitude (10100) through the
+   tunnel, skipping ports where nothing answers. For Magnitude it
+   prompts for the API key (masked) when the server replies `401`.
+5. **Model picker:** if the server lists several models you choose one;
+   a single model is used automatically (`--model <id>` pins one).
+6. **REMOTE banner and chat prompt:**
+
+   ```
+   ============================================================
+     REMOTE COLIBRI  203.0.113.10  model: qwen3.6-colibri
+     via SSH tunnel 127.0.0.1:55247 -> server port 8000
+     This is the REMOTE server. No local AI is involved.
+   ============================================================
+   [REMOTE colibri 203.0.113.10 qwen3.6-colibri] you>
+   ```
+
+   The local tunnel port (55247 above) is a random free port chosen
+   per run — never a fixed port that could collide with, or be
+   mistaken for, a local Ollama.
+
+**Changed host key:** if a server later presents a *different* host
+key, the client refuses loudly (`!!! HOST KEY MISMATCH !!!`) before any
+authentication — that can mean a rebuilt server, or something worse.
+Only if you know the server was legitimately rebuilt: delete that
+server's entry from `~/.remote-ai-client/known_hosts.json` (or the
+whole file) and reconnect; you will get the first-connection
+confirmation again. `--accept-new-host-key` skips the confirmation for
+a *new* server; a changed key is still refused.
+
+## 8. Daily use
+
+- **Connect:** same command as section 7. With the host key pinned and
+  `--service` given, it goes straight to the passphrase prompt and
+  chat. `--service colibri` / `--service magnitude` skips probing the
+  other ports; `--service auto` probes in order.
+- **Connectivity check without chatting:**
+
+  ```
+  .\RemoteAiClient.exe --key C:\Users\<you>\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --list-models
+  ```
+
+  Connects, lists the server's models, and exits.
+- **In chat:** type messages; replies stream, with reasoning shown
+  separately as `[thinking]` when the model provides it. `/clear`
+  resets conversation history. `/bye` or `/exit` quits — SSH
+  disconnects and nothing is left listening on your laptop.
+- **The REMOTE banner/prompt is the point:** it always names the
+  service, server, and model you are actually talking to. If it does
+  not say REMOTE, you are not in this program.
+- `--help` lists every option, including `--remote-port`,
+  `--base-path`, `--model`, `--system`, and `--known-hosts`.
+
+## 9. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `Permission denied (publickey)` | Wrong username (e.g. default `root` where the server expects another account), or the public key is not registered on the server | Check `--user`; on Vast the username is `root` and the key must be added to your account before renting (section 3); on a generic server confirm the public-key line is in that user's `~/.ssh/authorized_keys` with `700`/`600` permissions (section 4) |
+| `Private key file not found: ...` | Wrong `--key` path, or you pointed at the `.pub` file | Point `--key` at the private key file (no `.pub` suffix); check the path exists |
+| Passphrase rejected / key will not load | Wrong passphrase | Re-run and type it carefully (entry is masked); there is no recovery — if forgotten, generate a new key pair and re-register the public key |
+| `!!! HOST KEY MISMATCH !!!` | Server rebuilt (new host key), wrong IP/port reaching a different machine, or a man-in-the-middle | Verify out of band first (Vast instance page / `ssh-keygen -lf` on the server). Only if legitimate, delete the entry from `~/.remote-ai-client/known_hosts.json` and reconnect to re-confirm |
+| SSH connection times out (~30 s) | Wrong IP or SSH port, instance not finished starting, or firewall | Recheck IP and mapped SSH port from the provider page; wait for the instance to report running. Note: the host-key confirmation prompt itself has **no** timeout — a timeout means the network connection, not your reading speed |
+| Auto-detect finds no service (`... no ollama answering` for all three) | AI service not running on the server, bound to a different port, or crashed | On the server, confirm the service is up and listening on localhost (11434 / 8000 / 10100); or pin it with `--service` plus `--remote-port` if it uses another port |
+| Magnitude: repeated `401` / API-key prompt | Wrong API key | Enter the key the Magnitude server generated; prefer the masked prompt over `--api-key` on the command line (visible in process lists) |
+| Chat works but is extremely slow | Two AI engines running at once, one pushed to CPU; or a model too big for the GPU | Stop the other service — one engine owns the GPU at a time (section 5) |
+| Prompted for service despite `--service auto` | Old build | Update to a current build; explicit `--service auto` no longer prompts |
+
+## 10. Security notes
+
+- **The private key never leaves your laptop.** Only the `.pub` line
+  goes to Vast or onto servers. Never paste the private key into a
+  website, chat, or server — no legitimate step in this guide asks
+  for it.
+- **One key per purpose.** A dedicated key for rented machines means
+  revoking it never locks you out of anything else.
+- **Revoking access** is server-side: remove the public-key line from
+  the Vast account SSH keys, or from the server's
+  `~/.ssh/authorized_keys`. The private file on your laptop then opens
+  nothing.
+- **Passphrase on the private key** protects it if the file leaks;
+  the client prompts with masked entry and never stores it.
+- **Host-key pinning** protects you from silently connecting to the
+  wrong machine. Confirm the fingerprint on first connection against
+  a value you got out of band; treat a mismatch as a stop sign, not a
+  nuisance.
+- **API ports stay private.** Ollama/Colibri/Magnitude ports are never
+  exposed publicly — everything rides the SSH tunnel, which closes
+  with the program.
+- **Destroy rented instances at session end** (Vast: destroy, not
+  stop). A forgotten instance keeps billing and keeps your public key
+  on a machine you no longer control.
+- **Public data only on rented hosts:** no credentials, private repos,
+  or personal files on a machine someone else owns.

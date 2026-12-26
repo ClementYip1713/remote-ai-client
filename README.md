@@ -10,6 +10,8 @@ it exits. It never starts a local AI server and never invokes `ollama.exe`
 the trap this program exists to avoid).
 
 Design notes: [docs/DESIGN.md](docs/DESIGN.md).
+First-time setup (key pair, server registration, first run):
+[docs/SETUP.md](docs/SETUP.md).
 
 ## Usage
 
@@ -17,7 +19,8 @@ Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345
 ```
 
-Anything omitted is prompted interactively (key file, host, SSH port, service).
+Anything omitted is prompted interactively (key file, host, SSH port,
+SSH username, service).
 The key passphrase is asked with masked entry. On first connection to a server,
 its host-key fingerprint is shown for confirmation and remembered in
 `~/.remote-ai-client/known_hosts.json`; a later **changed** key is refused
