@@ -282,8 +282,10 @@ a *new* server; a changed key is still refused.
   ```
 
   Connects, lists the server's models, and exits.
-- **In chat:** type messages; replies stream, with reasoning shown
-  separately as `[thinking]` when the model provides it. `/clear`
+- **In chat:** type messages; replies stream in blue. The model's
+  reasoning is hidden by default (a brief `[thinking...]` indicator
+  only); type `/thinking` to show it dimmed in grey, separated from
+  the answer, or start with `--show-thinking`. `/clear`
   resets conversation history. `/bye` or `/exit` quits — SSH
   disconnects and nothing is left listening on your laptop.
 - **The REMOTE banner/prompt is the point:** it always names the

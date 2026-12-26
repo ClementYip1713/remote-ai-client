@@ -18,6 +18,7 @@ public sealed class Options
     public bool AcceptNewHostKey;
     public string? KnownHostsPath;
     public bool ListModelsOnly;
+    public bool ShowThinking;        // --show-thinking: reasoning shown (dim) from the start
 
     public static void PrintHelp()
     {
@@ -38,7 +39,10 @@ public sealed class Options
               3. Lists the server's models (you pick if there are several),
                  then drops you at a chat prompt that always shows where
                  you are, e.g. [REMOTE colibri 203.0.113.10 qwen3.6-colibri].
-                 Replies stream in; reasoning tokens show as [thinking].
+                 Replies stream in blue. The model's reasoning is hidden
+                 by default (a brief [thinking...] indicator only); type
+                 /thinking in chat, or pass --show-thinking, to see it
+                 dimmed in grey, separated from the answer.
               4. /bye or /exit quits: SSH disconnects, tunnel closes, nothing
                  is left listening. This program never starts a local AI
                  server and never invokes ollama.exe, so local vs remote
@@ -71,6 +75,9 @@ public sealed class Options
               --api-key <key>       API key (Magnitude). Prefer the masked prompt;
                                     a key on the command line is visible in process lists.
               --system <text>       System prompt for the chat
+              --show-thinking       Show the model's reasoning (dim grey) from the
+                                    start; default is hidden. /thinking toggles
+                                    it in chat either way.
 
             Safety / misc:
               --accept-new-host-key Trust a new server host key without asking
@@ -80,7 +87,9 @@ public sealed class Options
               --list-models         Connect, list models, and exit (connectivity check)
               --help                This help
 
-            In chat: /bye or /exit quits, /clear resets the conversation history.
+            In chat: /bye or /exit quits, /clear resets the conversation history,
+            /thinking toggles showing the model's reasoning (hidden by default,
+            dim grey when shown; the answer itself is blue).
             The local tunnel port is always a random free port; nothing is left
             listening after exit, and this program never starts a local AI server.
             """);
@@ -125,6 +134,7 @@ public sealed class Options
                 case "--accept-new-host-key": o.AcceptNewHostKey = true; break;
                 case "--known-hosts": o.KnownHostsPath = Next("--known-hosts"); break;
                 case "--list-models": o.ListModelsOnly = true; break;
+                case "--show-thinking": o.ShowThinking = true; break;
                 default: throw new ArgumentException($"Unknown option '{args[i]}'. Try --help.");
             }
         }

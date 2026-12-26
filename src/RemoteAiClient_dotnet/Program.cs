@@ -324,7 +324,9 @@ internal static class Program
         if (!string.IsNullOrWhiteSpace(options.SystemPrompt))
             history.Add(new ChatMessage("system", options.SystemPrompt));
 
-        Console.WriteLine("Type your message. /bye or /exit quits, /clear resets history.");
+        var showThinking = options.ShowThinking;
+        Console.WriteLine("Type your message. /bye or /exit quits, /clear resets history, " +
+            "/thinking toggles reasoning display (hidden by default).");
         while (true)
         {
             Console.WriteLine();
@@ -340,6 +342,14 @@ internal static class Program
                 Console.WriteLine("(history cleared)");
                 continue;
             }
+            if (input == "/thinking")
+            {
+                showThinking = !showThinking;
+                Console.WriteLine(showThinking
+                    ? "(thinking shown — dim grey, before the blue answer)"
+                    : "(thinking hidden — brief [thinking...] indicator only)");
+                continue;
+            }
 
             if (!ssh.IsConnected || !session.Tunnel.IsStarted)
             {
@@ -348,31 +358,68 @@ internal static class Program
             }
 
             history.Add(new ChatMessage("user", input));
+            // Reasoning is display-only: never added to history (only the
+            // answer text returned by ChatStreamAsync is). Hidden by default
+            // behind a one-time [thinking...] indicator; when shown it is
+            // dim grey with a clear break before the blue answer.
+            SetColor(ConsoleColor.Blue);
             Console.Write("assistant> ");
-            var reasoningShown = false;
+            ResetColor();
+            var reasoningStarted = false;
+            var answerStarted = false;
             try
             {
                 var reply = await session.Api.ChatStreamAsync(
                     model, history,
-                    onContent: text => Console.Write(text),
-                    onReasoning: text =>
+                    onContent: text =>
                     {
-                        if (!reasoningShown) { Console.Write("[thinking] "); reasoningShown = true; }
+                        if (!answerStarted)
+                        {
+                            answerStarted = true;
+                            if (reasoningStarted) Console.WriteLine(); // break after thinking
+                            SetColor(ConsoleColor.Blue);
+                        }
                         Console.Write(text);
                     },
+                    onReasoning: text =>
+                    {
+                        if (!reasoningStarted)
+                        {
+                            reasoningStarted = true;
+                            SetColor(ConsoleColor.DarkGray);
+                            Console.Write(showThinking ? "[thinking] " : "[thinking...]");
+                            if (!showThinking) ResetColor();
+                        }
+                        if (showThinking) Console.Write(text);
+                    },
                     CancellationToken.None);
+                ResetColor();
                 Console.WriteLine();
                 history.Add(new ChatMessage("assistant", reply));
             }
             catch (Exception ex)
             {
+                ResetColor();
                 Console.WriteLine();
                 Console.Error.WriteLine($"Request failed: {ex.Message}");
                 history.RemoveAt(history.Count - 1); // let the user retry the same prompt
             }
         }
+        ResetColor();
         Console.WriteLine("Bye.");
         return 0;
+    }
+
+    // Colours only on a real terminal; redirected output stays plain text
+    // (no ANSI codes in logs/pipes).
+    private static void SetColor(ConsoleColor color)
+    {
+        if (!Console.IsOutputRedirected) Console.ForegroundColor = color;
+    }
+
+    private static void ResetColor()
+    {
+        if (!Console.IsOutputRedirected) Console.ResetColor();
     }
 
     private static int FreeLoopbackPort()

@@ -40,7 +40,10 @@ The chat prompt always shows where you are:
 ```
 
 `/bye` or `/exit` quits (SSH disconnects, nothing left listening),
-`/clear` resets conversation history. `--list-models` connects, lists
+`/clear` resets conversation history. Replies stream in blue; the
+model's reasoning is hidden by default behind a brief `[thinking...]`
+indicator — `/thinking` in chat (or `--show-thinking` at startup)
+shows it dimmed in grey, separated from the answer. `--list-models` connects, lists
 models and exits — a quick connectivity check. `--help` for all options.
 
 ## Build
