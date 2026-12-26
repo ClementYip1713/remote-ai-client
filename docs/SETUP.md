@@ -36,6 +36,18 @@ the server. Run them one at a time, not chained.
 
 ## 2. Generate your SSH key pair (Windows)
 
+**Why a key pair at all?** The client works by opening an SSH
+connection to your server and tunnelling the AI chat through it — the
+AI service itself only ever listens on the server's localhost and is
+never exposed to the internet. SSH needs to prove who you are, and
+this program authenticates with a **key pair** rather than a password:
+the private key stays on your laptop and proves your identity, while
+the matching public key is registered on the server (sections 3–4) as
+the list of who may log in. No password is sent over the network, the
+server never sees your private key, and access can be revoked at any
+time by removing the public key from the server. That is why setup
+starts with generating the pair.
+
 One key pair per purpose is good practice: a dedicated key for rented
 GPU machines, named so you can tell it apart later. This guide uses
 `id_ed25519_vast_ai` as the example name.
