@@ -32,9 +32,10 @@ machines; no key
 file; password prompted with masked entry only after the host key is
 verified, never stored), and `--TokenAsUsernameAuth` for gateways
 where the SSH username itself is a bearer token (e.g. InstaBox; no key
-or password is verified — the token is prompted with masked entry if
-`--user` is omitted, since a token on the command line lands in shell
-history and process lists; e.g. InstaBox machines). On first connection to a server,
+or password is verified — the token is always prompted with masked
+entry, and `--user` is refused in this mode so the token can never
+land on the command line, in shell history, or in process lists;
+e.g. InstaBox machines). On first connection to a server,
 its host-key fingerprint is shown for confirmation and remembered in
 `~/.remote-ai-client/known_hosts.json`; a later **changed** key is refused
 outright (delete the entry deliberately if the server was rebuilt).

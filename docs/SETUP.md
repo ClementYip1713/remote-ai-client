@@ -64,11 +64,11 @@ example) authenticate by a **token placed in the SSH username
 itself** — neither key nor password authentication; whoever presents
 the token is let in. For those, the client has
 `--TokenAsUsernameAuth`, which must be explicitly specified: no key
-file, no password, and if you omit `--user` the token is prompted
-with masked entry. Treat the token like a password — it typically
-expires and can be revoked provider-side, and a token typed on the
-command line (`--user <token>`) lands in shell history and process
-lists, which is why the masked prompt is preferred. The three modes
+file, no password, and the token is always prompted with masked
+entry — `--user` is refused in this mode, because a token typed on
+the command line would land in shell history and process lists.
+Treat the token like a password — it typically expires and can be
+revoked provider-side. The three modes
 (key by default, `--PwdAuth`, `--TokenAsUsernameAuth`) cannot be
 combined.
 
@@ -279,8 +279,8 @@ is prompted (masked) at connect time, after host-key verification:
 **Token-as-username gateway instead** (e.g. InstaBox): add
 `--TokenAsUsernameAuth` and drop `--key`. There is no key-file or
 password prompt; interactive prompts run host, SSH port, token
-(masked entry — omit `--user` so the token stays out of shell
-history), service:
+(always masked entry — `--user` is refused in this mode so the token
+stays off the command line and out of shell history), service:
 
 ```
 .\RemoteAiClient.exe --TokenAsUsernameAuth --host ssh.instabox.sh --ssh-port 2222 --service auto
@@ -370,6 +370,7 @@ a *new* server; a changed key is still refused.
 | Passphrase rejected / key will not load | Wrong passphrase | Re-run and type it carefully (entry is masked); there is no recovery — if forgotten, generate a new key pair and re-register the public key |
 | `SSH authentication failed: password rejected` | Wrong username/password with `--PwdAuth`, or the server refuses password authentication (`PasswordAuthentication no`) | Check the credentials; on a key-only server (e.g. Vast) drop `--PwdAuth` and use `--key` |
 | `--PwdAuth and --key are mutually exclusive` (or the `--TokenAsUsernameAuth` variants) | Two authentication modes given | Pick one: `--key` (default), `--PwdAuth`, or `--TokenAsUsernameAuth` |
+| `--user is not accepted with --TokenAsUsernameAuth` | Token given on the command line | Remove `--user`; the token is entered only at the masked prompt, so it stays out of shell history and process lists |
 | `SSH authentication failed: token rejected` | Wrong/expired/revoked token with `--TokenAsUsernameAuth`, or the server is not a token gateway | Get a fresh token from the provider; confirm the server really uses token-as-username authentication |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt (new host key), wrong IP/port reaching a different machine, or a man-in-the-middle | Verify out of band first (Vast instance page / `ssh-keygen -lf` on the server). Only if legitimate, delete the entry from `~/.remote-ai-client/known_hosts.json` and reconnect to re-confirm |
 | SSH connection times out (~30 s) | Wrong IP or SSH port, instance not finished starting, or firewall | Recheck IP and mapped SSH port from the provider page; wait for the instance to report running. Note: the host-key confirmation prompt itself has **no** timeout — a timeout means the network connection, not your reading speed |
@@ -400,8 +401,9 @@ a *new* server; a changed key is still refused.
 - **Treat a token-as-username token like a password.**
   `--TokenAsUsernameAuth` is for bearer-token gateways (e.g. InstaBox);
   whoever holds the token has your access until it expires or is
-  revoked. Prefer the masked token prompt over `--user <token>` on the
-  command line, which lands in shell history and process lists.
+  revoked. The client enforces this: with `--TokenAsUsernameAuth`,
+  `--user` is refused and the token is only ever entered at the masked
+  prompt, never on the command line.
 - **Host-key pinning** protects you from silently connecting to the
   wrong machine. Confirm the fingerprint on first connection against
   a value you got out of band; treat a mismatch as a stop sign, not a

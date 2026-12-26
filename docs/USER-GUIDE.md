@@ -83,8 +83,9 @@ username, service, and the password at connect time:
 
 Token-as-username gateway (e.g. InstaBox) — no key file, no password;
 the username is the credential. Interactive prompts run host, SSH
-port, token (masked), service. Omit `--user` so the token is prompted
-with masked entry instead of landing in shell history:
+port, token (masked), service. `--user` is refused in this mode: the
+token is only ever entered at the masked prompt, so it never lands on
+the command line or in shell history:
 
 ```
 .\RemoteAiClient.exe --TokenAsUsernameAuth --host ssh.instabox.sh --ssh-port 2222 --service colibri
@@ -104,10 +105,10 @@ Connection (prompted interactively if omitted):
 |---|---|
 | `--key <path>` | Private key file (passphrase prompted, masked). Default authentication |
 | `--PwdAuth` | SSH password authentication instead of a key (alias `--pwd-auth`). No key file; password prompted masked after host-key verification, never stored. Cannot be combined with `--key` or `--TokenAsUsernameAuth` |
-| `--TokenAsUsernameAuth` | The SSH username itself is a bearer token (alias `--token-as-username-auth`), gateway style (e.g. InstaBox); neither key nor password is verified. Token prompted masked if `--user` omitted. Cannot be combined with `--key` or `--PwdAuth` |
+| `--TokenAsUsernameAuth` | The SSH username itself is a bearer token (alias `--token-as-username-auth`), gateway style (e.g. InstaBox); neither key nor password is verified. Token always prompted masked; `--user` is refused in this mode. Cannot be combined with `--key`, `--PwdAuth`, or `--user` |
 | `--host <ip\|hostname>` | Server IP address or hostname |
 | `--ssh-port <port>` | Server SSH port (default 22; Vast gives a mapped port) |
-| `--user <name>` | SSH username (default `root`; with `--TokenAsUsernameAuth`, the token itself — prefer the masked prompt) |
+| `--user <name>` | SSH username (default `root`). Refused with `--TokenAsUsernameAuth` — the token is only ever entered at the masked prompt |
 
 Service:
 
@@ -163,10 +164,10 @@ you mean — the non-default modes are never tried silently:
   needed or prompted for. **Treat the token like a password:** it
   usually expires (InstaBox tokens are short-lived) and can be revoked
   provider-side; anyone holding it has your access until then. If you
-  omit `--user`, the client prompts for the token with masked entry —
-  prefer that, because a token given with `--user <token>` lands in
-  your shell history and is visible in process lists while the client
-  runs. The client never echoes the token in its own output (the
+  client always prompts for the token with masked entry, and refuses
+  `--user` in this mode — a token typed on the command line would land
+  in your shell history and be visible in process lists while the
+  client runs, so that route is closed entirely. The client never echoes the token in its own output (the
   connecting line shows `<token>@host`). The token does travel inside
   the encrypted SSH connection, so network observers do not see it;
   the exposure is local (history, process lists, anywhere you paste

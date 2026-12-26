@@ -86,16 +86,18 @@ public sealed class Options
                                     (alias --token-as-username-auth), as some
                                     gateways use (e.g. InstaBox): the server
                                     verifies neither key nor password. No key
-                                    file or password is used. If --user is
-                                    omitted the token is prompted with masked
-                                    entry (preferred: a token given with
-                                    --user lands in shell history and process
-                                    lists). Treat the token like a password.
-                                    Cannot be combined with --key or --PwdAuth.
+                                    file or password is used. The token is
+                                    always prompted with masked entry; --user
+                                    is refused in this mode so the token can
+                                    never land on the command line, in shell
+                                    history, or in process lists. Treat the
+                                    token like a password. Cannot be combined
+                                    with --key, --PwdAuth, or --user.
               --host <ip|hostname>  Server IP address or hostname
               --ssh-port <port>     Server SSH port (default 22; Vast gives a mapped port)
-              --user <name>         SSH username (default root; with
-                                    --TokenAsUsernameAuth, the token itself)
+              --user <name>         SSH username (default root). Refused with
+                                    --TokenAsUsernameAuth: the token is only
+                                    ever entered at the masked prompt.
 
             Service:
               --service <name>      ollama | colibri | magnitude | auto (default auto-detect)
@@ -180,6 +182,11 @@ public sealed class Options
         if (o.TokenAuth && o.PwdAuth)
             throw new ArgumentException(
                 "--TokenAsUsernameAuth and --PwdAuth are mutually exclusive: use one authentication method. Try --help.");
+        if (o.TokenAuth && o.UsernameSet)
+            throw new ArgumentException(
+                "--user is not accepted with --TokenAsUsernameAuth: the token must be entered " +
+                "at the masked prompt, so it never lands on the command line, in shell history, " +
+                "or in process lists. Remove --user and rerun. Try --help.");
         return o;
     }
 
@@ -213,11 +220,11 @@ public sealed class Options
             SshPort = p;
         }
 
-        if (!UsernameSet && TokenAuth)
+        if (TokenAuth)
         {
-            // The username IS the credential: prompt masked, never echo it.
-            // (Giving it with --user works but lands in shell history and
-            // process lists; the masked prompt avoids both.)
+            // The username IS the credential: always prompt masked, never
+            // echo it. --user is refused in this mode (Parse), so the token
+            // can never arrive via the command line / shell history.
             Username = ConsoleInput.ReadSecret("SSH token (username): ").Trim();
             if (Username.Length == 0)
             {
