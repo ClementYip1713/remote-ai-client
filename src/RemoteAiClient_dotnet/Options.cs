@@ -89,7 +89,7 @@ public sealed class Options
 
             In chat: /bye or /exit quits, /clear resets the conversation history,
             /thinking toggles showing the model's reasoning (hidden by default,
-            dim grey when shown; the answer itself is blue).
+            dim grey when shown; the answer itself is cyan).
             The local tunnel port is always a random free port; nothing is left
             listening after exit, and this program never starts a local AI server.
             """);
