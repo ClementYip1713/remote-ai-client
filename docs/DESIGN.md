@@ -1,7 +1,10 @@
 # Remote AI Client — design notes (Clement + Tiffany, Dec 14, 2026 ~02:00 EST)
 
 Status: IMPLEMENTED Dec 23, 2026 at Clement's direction (C# console app, SSH.NET;
-see README.md). Remaining verification: real Vast.ai rental + Clement's laptop. Born from Dec 13-14 Vast experiment
+see README.md). Verified end-to-end from Clement's laptop Dec 26, 2026 against
+three real servers: Vast.ai (key-pair), Prepare.sh (`--PwdAuth`), InstaBox
+(`--TokenAsUsernameAuth`); Ollama, Colibri and Magnitude all proven through
+the client. Born from Dec 13-14 Vast experiment
 (Ollama CLI via SSH tunnel; Colibri via browser; local/remote confusion risk from Windows
 Ollama CLI auto-launching a local server when no server answers at OLLAMA_HOST).
 
@@ -11,9 +14,14 @@ Establishes the SSH connection AND the AI chat itself, so local vs remote can
 never be mistaken. Connects straight to an AI chat prompt.
 
 ## Inputs (3 + service)
-1. Private key file (program asks for passphrase)
-2. Server IP address
-3. Server SSH port
+1. Authentication, one of three mutually exclusive modes:
+   key-pair by default (private key file, masked passphrase; e.g. Vast.ai),
+   `--PwdAuth` explicitly for password-only servers (masked password prompt
+   after host-key verification; e.g. Prepare.sh), or
+   `--TokenAsUsernameAuth` explicitly for token-as-username gateways
+   (masked token prompt, `--user` refused; e.g. InstaBox)
+2. Server IP address / host
+3. Server SSH port (+ SSH username where applicable)
 4. Service: Ollama / Colibri / Magnitude — or auto-detect by probing known ports
 
 ## Generic via OpenAI-compatible API (all three speak it)
