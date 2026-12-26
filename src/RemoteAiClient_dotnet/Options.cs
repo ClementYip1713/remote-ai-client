@@ -8,6 +8,7 @@ public sealed class Options
     public bool SshPortSet;
     public string Username = "root";
     public string? Service;          // null = auto-detect
+    public bool ServiceSet;          // --service given (incl. explicit "auto")
     public int? RemotePort;          // override service default
     public string? BasePath;         // override service default
     public string? Model;
@@ -79,6 +80,7 @@ public sealed class Options
                 case "--user": o.Username = Next("--user"); break;
                 case "--service":
                     var s = Next("--service");
+                    o.ServiceSet = true;
                     o.Service = string.Equals(s, "auto", StringComparison.OrdinalIgnoreCase) ? null : s;
                     if (o.Service is not null && Services.Find(o.Service) is null)
                         throw new ArgumentException(
@@ -125,7 +127,7 @@ public sealed class Options
             SshPort = p;
         }
 
-        if (Service is null && RemotePort is null)
+        if (!ServiceSet && Service is null && RemotePort is null)
         {
             var choice = ConsoleInput.Prompt(
                 "Service (ollama / colibri / magnitude / auto)", "auto");
