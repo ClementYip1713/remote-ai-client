@@ -330,7 +330,10 @@ internal static class Program
         while (true)
         {
             Console.WriteLine();
-            Console.Write($"[REMOTE {session.Profile.Name} {options.Host} {model}] you> ");
+            // Short prompt: full service/host/model detail is in the header
+            // banner above, shown once; the REMOTE marker stays on every
+            // prompt so local vs remote can never be mistaken.
+            Console.Write($"[REMOTE {session.Profile.Name}] you> ");
             var input = Console.ReadLine();
             if (input is null) break; // EOF (Ctrl+Z / piped input exhausted)
             input = input.Trim();

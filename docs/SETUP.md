@@ -253,8 +253,12 @@ Then, in order:
      via SSH tunnel 127.0.0.1:55247 -> server port 8000
      This is the REMOTE server. No local AI is involved.
    ============================================================
-   [REMOTE colibri 203.0.113.10 qwen3.6-colibri] you>
+   [REMOTE colibri] you>
    ```
+
+   The full service, server, and model detail is in the header banner,
+   shown once; the per-message prompt stays short but keeps the REMOTE
+   marker on every line.
 
    The local tunnel port (55247 above) is a random free port chosen
    per run — never a fixed port that could collide with, or be
@@ -288,9 +292,10 @@ a *new* server; a changed key is still refused.
   the answer, or start with `--show-thinking`. `/clear`
   resets conversation history. `/bye` or `/exit` quits — SSH
   disconnects and nothing is left listening on your laptop.
-- **The REMOTE banner/prompt is the point:** it always names the
-  service, server, and model you are actually talking to. If it does
-  not say REMOTE, you are not in this program.
+- **The REMOTE banner/prompt is the point:** the header banner names
+  the service, server, and model you are actually talking to, and
+  every prompt keeps the REMOTE marker. If it does not say REMOTE,
+  you are not in this program.
 - `--help` lists every option, including `--remote-port`,
   `--base-path`, `--model`, `--system`, and `--known-hosts`.
 

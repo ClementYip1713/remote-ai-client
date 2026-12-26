@@ -33,10 +33,16 @@ override the defaults. Magnitude's API key is prompted (masked) when the
 server asks for one. If the server lists several models you pick one;
 a single model is used automatically (`--model <id>` to pin).
 
-The chat prompt always shows where you are:
+A header banner shows the service, server, and full model id once; the
+chat prompt stays short but still marks every line as remote:
 
 ```
-[REMOTE colibri 203.0.113.10 qwen3.6-colibri] you>
+============================================================
+  REMOTE COLIBRI  203.0.113.10  model: qwen3.6-colibri
+  via SSH tunnel 127.0.0.1:55247 -> server port 8000
+  This is the REMOTE server. No local AI is involved.
+============================================================
+[REMOTE colibri] you>
 ```
 
 `/bye` or `/exit` quits (SSH disconnects, nothing left listening),
