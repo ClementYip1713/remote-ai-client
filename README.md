@@ -23,7 +23,12 @@ RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --
 
 Anything omitted is prompted interactively (key file, host, SSH port,
 SSH username, service).
-The key passphrase is asked with masked entry. On first connection to a server,
+The key passphrase is asked with masked entry. Public-key
+authentication is the default and the preferred method; for a
+password-only server, `--PwdAuth` switches to SSH password
+authentication (no key file; password prompted with masked entry only
+after the host key is verified, never stored; `--key` and `--PwdAuth`
+cannot be combined). On first connection to a server,
 its host-key fingerprint is shown for confirmation and remembered in
 `~/.remote-ai-client/known_hosts.json`; a later **changed** key is refused
 outright (delete the entry deliberately if the server was rebuilt).
@@ -75,6 +80,10 @@ dotnet publish src/RemoteAiClient_dotnet -c Release -r win-x64 --self-contained 
 - Tunnel ownership verified (SSH up, forward started, loopback connect
   succeeds) before any request is sent; fails loudly otherwise.
 - Host-key fingerprint confirmed on first connection, pinned afterwards.
+  With `--PwdAuth` the password is prompted only after that verification
+  and sent only inside the encrypted SSH connection. Server-side good
+  practice remains key-only: `PubkeyAuthentication yes`,
+  `PasswordAuthentication no` (Vast.ai enforces this).
 - Deterministic cleanup via `Dispose`: forwarded port and SSH connection
   close with the program.
 - API ports are never exposed publicly; everything rides the SSH tunnel.

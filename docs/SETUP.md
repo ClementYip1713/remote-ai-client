@@ -40,13 +40,25 @@ the server. Run them one at a time, not chained.
 connection to your server and tunnelling the AI chat through it — the
 AI service itself only ever listens on the server's localhost and is
 never exposed to the internet. SSH needs to prove who you are, and
-this program authenticates with a **key pair** rather than a password:
-the private key stays on your laptop and proves your identity, while
-the matching public key is registered on the server (sections 3–4) as
-the list of who may log in. No password is sent over the network, the
-server never sees your private key, and access can be revoked at any
-time by removing the public key from the server. That is why setup
-starts with generating the pair.
+this program authenticates with a **key pair** by default rather than
+a password: the private key stays on your laptop and proves your
+identity, while the matching public key is registered on the server
+(sections 3–4) as the list of who may log in. No password is sent
+over the network, the server never sees your private key, and access
+can be revoked at any time by removing the public key from the
+server. That is why setup starts with generating the pair.
+
+SSH itself also supports password authentication, and some servers
+accept only that (for example a gateway issuing a temporary panel
+password, with no way to register a key). For those, the client has
+`--PwdAuth`: no key file, password prompted with masked entry only
+after the host key is verified, sent only inside the encrypted SSH
+connection, never stored. Key authentication remains the default and
+the preferred method — use `--PwdAuth` only when the server gives no
+key option. Vast.ai, for example, is keys-only: password
+authentication is disabled on its instances. (A token-in-username
+gateway such as InstaBox's is a third arrangement — neither key nor
+password authentication — and `--PwdAuth` does not apply there.)
 
 One key pair per purpose is good practice: a dedicated key for rented
 GPU machines, named so you can tell it apart later. This guide uses
@@ -153,12 +165,20 @@ it as a single line, e.g. with a text editor, or:
 echo 'ssh-ed25519 AAAA...your-public-key-line... my-ssh-key-windows-vast-ai' >> ~/.ssh/authorized_keys
 ```
 
-Make sure SSH allows public-key login. In `/etc/ssh/sshd_config` these
-should be set (they are the defaults on most distros):
+Make sure SSH allows public-key login. In `/etc/ssh/sshd_config` the
+good-practice settings are keys on, passwords off:
 
 ```
 PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
 ```
+
+(`PasswordAuthentication no` is what makes a server refuse
+`--PwdAuth` — that refusal is correct behaviour for a server you
+control. Only leave password authentication on if some client truly
+needs it.)
 
 If you changed `sshd_config`, restart SSH (e.g.
 `sudo systemctl restart sshd` — service name may be `ssh` on
@@ -234,6 +254,15 @@ Anything you omit is prompted interactively, in this order:
 Pressing Enter accepts the bracketed default. Note that
 `--service auto` on the command line also counts as answered — you
 will not be prompted for the service.
+
+**Password-only server instead:** add `--PwdAuth` and drop `--key`
+(they cannot be combined). There is no key-file prompt; interactive
+prompts run host, SSH port, username, service, and the SSH password
+is prompted (masked) at connect time, after host-key verification:
+
+```
+.\RemoteAiClient.exe --PwdAuth --host 203.0.113.10 --ssh-port 2222 --user alice --service auto
+```
 
 Then, in order:
 
@@ -317,6 +346,8 @@ a *new* server; a changed key is still refused.
 | `Permission denied (publickey)` | Wrong username (e.g. default `root` where the server expects another account), or the public key is not registered on the server | Check `--user`; on Vast the username is `root` and the key must be added to your account before renting (section 3); on a generic server confirm the public-key line is in that user's `~/.ssh/authorized_keys` with `700`/`600` permissions (section 4) |
 | `Private key file not found: ...` | Wrong `--key` path, or you pointed at the `.pub` file | Point `--key` at the private key file (no `.pub` suffix); check the path exists |
 | Passphrase rejected / key will not load | Wrong passphrase | Re-run and type it carefully (entry is masked); there is no recovery — if forgotten, generate a new key pair and re-register the public key |
+| `SSH authentication failed: password rejected` | Wrong username/password with `--PwdAuth`, or the server refuses password authentication (`PasswordAuthentication no`) | Check the credentials; on a key-only server (e.g. Vast) drop `--PwdAuth` and use `--key` |
+| `--PwdAuth and --key are mutually exclusive` | Both flags given | Pick one authentication method: `--key` (default) or `--PwdAuth` |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt (new host key), wrong IP/port reaching a different machine, or a man-in-the-middle | Verify out of band first (Vast instance page / `ssh-keygen -lf` on the server). Only if legitimate, delete the entry from `~/.remote-ai-client/known_hosts.json` and reconnect to re-confirm |
 | SSH connection times out (~30 s) | Wrong IP or SSH port, instance not finished starting, or firewall | Recheck IP and mapped SSH port from the provider page; wait for the instance to report running. Note: the host-key confirmation prompt itself has **no** timeout — a timeout means the network connection, not your reading speed |
 | Auto-detect finds no service (`... no ollama answering` for all three) | AI service not running on the server, bound to a different port, or crashed | On the server, confirm the service is up and listening on localhost (11434 / 8000 / 10100); or pin it with `--service` plus `--remote-port` if it uses another port |
@@ -338,6 +369,11 @@ a *new* server; a changed key is still refused.
   nothing.
 - **Passphrase on the private key** protects it if the file leaks;
   the client prompts with masked entry and never stores it.
+- **Prefer key authentication.** `--PwdAuth` exists for password-only
+  servers; the password is prompted masked only after host-key
+  verification, sent only inside the encrypted SSH connection, tried
+  once, and never stored. On servers you control, keep
+  `PasswordAuthentication no` (section 4).
 - **Host-key pinning** protects you from silently connecting to the
   wrong machine. Confirm the fingerprint on first connection against
   a value you got out of band; treat a mismatch as a stop sign, not a

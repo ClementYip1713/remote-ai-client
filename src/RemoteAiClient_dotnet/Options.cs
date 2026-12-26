@@ -19,6 +19,7 @@ public sealed class Options
     public string? KnownHostsPath;
     public bool ListModelsOnly;
     public bool ShowThinking;        // --show-thinking: reasoning shown (dim) from the start
+    public bool PwdAuth;             // --PwdAuth: SSH password auth instead of key (default)
 
     public static void PrintHelp()
     {
@@ -26,8 +27,11 @@ public sealed class Options
             RemoteAiClient — SSH-tunneled chat client for remote Ollama / Colibri / Magnitude
 
             How it runs:
-              1. Connects to your server by SSH using your private key
-                 (passphrase prompted with masked entry if the key has one).
+              1. Connects to your server by SSH. By default it uses your
+                 private key (passphrase prompted, masked, if the key has
+                 one). With --PwdAuth it uses an SSH password instead
+                 (prompted, masked, only after the host key is verified)
+                 — for password-only servers; key auth is preferred.
                  On first connection the server's host-key fingerprint is
                  shown for you to confirm — take as long as you need — then
                  remembered; a later CHANGED key is refused outright.
@@ -60,9 +64,17 @@ public sealed class Options
                 RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service magnitude
               Connectivity check only:
                 RemoteAiClient --host 203.0.113.10 --ssh-port 1345 --list-models
+              Password-only server (no key file; password prompted, masked):
+                RemoteAiClient --PwdAuth --host 203.0.113.10 --ssh-port 2222 --user alice
 
             Connection (prompted interactively if omitted):
-              --key <path>          Private key file (passphrase prompted, masked)
+              --key <path>          Private key file (passphrase prompted, masked).
+                                    This is the default authentication.
+              --PwdAuth             Use SSH password authentication instead of a
+                                    key (alias --pwd-auth). No key file is used;
+                                    the password is prompted with masked entry
+                                    after host-key verification, never stored.
+                                    Cannot be combined with --key.
               --host <ip|hostname>  Server IP address or hostname
               --ssh-port <port>     Server SSH port (default 22; Vast gives a mapped port)
               --user <name>         SSH username (default root)
@@ -135,23 +147,30 @@ public sealed class Options
                 case "--known-hosts": o.KnownHostsPath = Next("--known-hosts"); break;
                 case "--list-models": o.ListModelsOnly = true; break;
                 case "--show-thinking": o.ShowThinking = true; break;
+                case "--PwdAuth": case "--pwd-auth": o.PwdAuth = true; break;
                 default: throw new ArgumentException($"Unknown option '{args[i]}'. Try --help.");
             }
         }
+        if (o.PwdAuth && o.KeyFile is not null)
+            throw new ArgumentException(
+                "--PwdAuth and --key are mutually exclusive: use one authentication method. Try --help.");
         return o;
     }
 
     /// <summary>Fill in anything missing by prompting. Returns false if the user bailed out.</summary>
     public bool PromptForMissing()
     {
-        KeyFile ??= ConsoleInput.Prompt("Private key file",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                ".ssh", "id_ed25519"));
-        KeyFile = ExpandHome(KeyFile);
-        if (!File.Exists(KeyFile))
+        if (!PwdAuth)
         {
-            Console.Error.WriteLine($"Private key file not found: {KeyFile}");
-            return false;
+            KeyFile ??= ConsoleInput.Prompt("Private key file",
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".ssh", "id_ed25519"));
+            KeyFile = ExpandHome(KeyFile);
+            if (!File.Exists(KeyFile))
+            {
+                Console.Error.WriteLine($"Private key file not found: {KeyFile}");
+                return false;
+            }
         }
 
         while (string.IsNullOrWhiteSpace(Host))

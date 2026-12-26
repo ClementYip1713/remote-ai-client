@@ -22,12 +22,26 @@ internal static class Program
 
         if (!options.PromptForMissing()) return 2;
 
-        PrivateKeyFile keyFile;
-        try { keyFile = LoadKey(options.KeyFile!); }
-        catch (Exception ex)
+        // Default: public-key authentication. With --PwdAuth: password
+        // authentication, prompted only AFTER host-key verification below,
+        // so the password is never sent to an unverified server.
+        AuthenticationMethod phase1Auth;
+        PrivateKeyFile? keyFile = null;
+        if (options.PwdAuth)
         {
-            Console.Error.WriteLine($"Could not load private key '{options.KeyFile}': {ex.Message}");
-            return 2;
+            // Phase 1 aborts before authentication, so this placeholder
+            // password is never sent; the real one is prompted later.
+            phase1Auth = new PasswordAuthenticationMethod(options.Username, string.Empty);
+        }
+        else
+        {
+            try { keyFile = LoadKey(options.KeyFile!); }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Could not load private key '{options.KeyFile}': {ex.Message}");
+                return 2;
+            }
+            phase1Auth = new PrivateKeyAuthenticationMethod(options.Username, keyFile);
         }
 
         var knownHosts = new KnownHosts(options.KnownHostsPath);
@@ -42,7 +56,7 @@ internal static class Program
         // Confirmation here has no time limit; a mismatch is refused before
         // any authentication attempt.
         (string KeyType, byte[] HostKey)? fetched;
-        try { fetched = FetchHostKey(options, keyFile); }
+        try { fetched = FetchHostKey(options, phase1Auth); }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"SSH connection failed: {ex.Message}");
@@ -71,7 +85,14 @@ internal static class Program
         // Phase 2: the real connection, 30s network timeout. The handler is
         // non-interactive: it only checks the presented key is still the one
         // just verified, refusing if it changed between phases.
-        using var ssh = new SshClient(MakeConnectionInfo(options, keyFile));
+        AuthenticationMethod auth = phase1Auth;
+        if (options.PwdAuth)
+        {
+            var password = ConsoleInput.ReadSecret(
+                $"SSH password for {options.Username}@{options.Host}: ");
+            auth = new PasswordAuthenticationMethod(options.Username, password);
+        }
+        using var ssh = new SshClient(MakeConnectionInfo(options, auth));
         // Keepalives: some servers (Vast images: ClientAliveInterval 10,
         // ClientAliveCountMax 2) drop an idle SSH connection after ~20-30s,
         // which killed the tunnel while sitting at the chat prompt. A 5s
@@ -85,6 +106,18 @@ internal static class Program
                     "Host key changed between verification and connection; refusing.");
         };
         try { ssh.Connect(); }
+        catch (SshAuthenticationException)
+        {
+            // One attempt only, no retry loop. Do not echo any secret.
+            Console.Error.WriteLine(options.PwdAuth
+                ? $"SSH authentication failed: password rejected for " +
+                  $"{options.Username}@{options.Host}. Check the username and " +
+                  "password, and that the server allows PasswordAuthentication."
+                : $"SSH authentication failed: key rejected for " +
+                  $"{options.Username}@{options.Host}. Check the username and " +
+                  "that the public key is registered on the server.");
+            return 1;
+        }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"SSH connection failed: {ex.Message}");
@@ -105,9 +138,9 @@ internal static class Program
         }
     }
 
-    private static ConnectionInfo MakeConnectionInfo(Options options, PrivateKeyFile keyFile) =>
-        new(options.Host!, options.SshPort, options.Username,
-            new PrivateKeyAuthenticationMethod(options.Username, keyFile))
+    private static ConnectionInfo MakeConnectionInfo(
+        Options options, AuthenticationMethod auth) =>
+        new(options.Host!, options.SshPort, options.Username, auth)
         {
             Timeout = TimeSpan.FromSeconds(30),
         };
@@ -117,10 +150,10 @@ internal static class Program
     /// authentication; the resulting exception is expected. Returns null if
     /// no host key was presented.</summary>
     private static (string KeyType, byte[] HostKey)? FetchHostKey(
-        Options options, PrivateKeyFile keyFile)
+        Options options, AuthenticationMethod auth)
     {
         (string KeyType, byte[] HostKey)? captured = null;
-        using var probe = new SshClient(MakeConnectionInfo(options, keyFile));
+        using var probe = new SshClient(MakeConnectionInfo(options, auth));
         probe.HostKeyReceived += (_, e) =>
         {
             captured = (e.HostKeyName, e.HostKey);
