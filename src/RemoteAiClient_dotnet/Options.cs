@@ -24,8 +24,38 @@ public sealed class Options
         Console.WriteLine("""
             RemoteAiClient — SSH-tunneled chat client for remote Ollama / Colibri / Magnitude
 
+            How it runs:
+              1. Connects to your server by SSH using your private key
+                 (passphrase prompted with masked entry if the key has one).
+                 On first connection the server's host-key fingerprint is
+                 shown for you to confirm — take as long as you need — then
+                 remembered; a later CHANGED key is refused outright.
+              2. Opens an SSH tunnel on a random free local port to the AI
+                 service on the server (Ollama 11434, Colibri 8000,
+                 Magnitude 10100). The service is auto-detected by probing
+                 those ports, or pinned with --service. The API is reached
+                 only through the tunnel; it is never exposed publicly.
+              3. Lists the server's models (you pick if there are several),
+                 then drops you at a chat prompt that always shows where
+                 you are, e.g. [REMOTE colibri 203.0.113.10 qwen3.6-colibri].
+                 Replies stream in; reasoning tokens show as [thinking].
+              4. /bye or /exit quits: SSH disconnects, tunnel closes, nothing
+                 is left listening. This program never starts a local AI
+                 server and never invokes ollama.exe, so local vs remote
+                 can never be mistaken.
+
             Usage:
               RemoteAiClient [options]
+
+            Examples:
+              Interactive (prompts for key, host, SSH port, username, service):
+                RemoteAiClient
+              Vast.ai instance running Colibri:
+                RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service colibri
+              Magnitude (API key prompted, masked):
+                RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service magnitude
+              Connectivity check only:
+                RemoteAiClient --host 203.0.113.10 --ssh-port 1345 --list-models
 
             Connection (prompted interactively if omitted):
               --key <path>          Private key file (passphrase prompted, masked)
