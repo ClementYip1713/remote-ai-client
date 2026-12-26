@@ -330,10 +330,9 @@ internal static class Program
         while (true)
         {
             Console.WriteLine();
-            // Short prompt: full service/host/model detail is in the header
-            // banner above, shown once; the REMOTE marker stays on every
-            // prompt so local vs remote can never be mistaken.
-            Console.Write($"[REMOTE {session.Profile.Name}] you> ");
+            // Plain prompt: REMOTE service/host/model detail is in the
+            // header banner above, shown once (Clement, Dec 26 2026).
+            Console.Write("you> ");
             var input = Console.ReadLine();
             if (input is null) break; // EOF (Ctrl+Z / piped input exhausted)
             input = input.Trim();

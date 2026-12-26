@@ -38,8 +38,7 @@ public sealed class Options
                  only through the tunnel; it is never exposed publicly.
               3. Lists the server's models (you pick if there are several),
                  shows a header banner with the service, server, and full
-                 model id once, then drops you at a short chat prompt that
-                 still marks every line as remote, e.g. [REMOTE colibri] you>
+                 model id once, then drops you at a plain chat prompt: you>
                  Replies stream in cyan. The model's reasoning is hidden
                  by default (a brief [thinking...] indicator only); type
                  /thinking in chat, or pass --show-thinking, to see it

@@ -253,12 +253,11 @@ Then, in order:
      via SSH tunnel 127.0.0.1:55247 -> server port 8000
      This is the REMOTE server. No local AI is involved.
    ============================================================
-   [REMOTE colibri] you>
+   you>
    ```
 
-   The full service, server, and model detail is in the header banner,
-   shown once; the per-message prompt stays short but keeps the REMOTE
-   marker on every line.
+   The full REMOTE service, server, and model detail is in the header
+   banner, shown once; the per-message prompt is a plain `you>`.
 
    The local tunnel port (55247 above) is a random free port chosen
    per run — never a fixed port that could collide with, or be

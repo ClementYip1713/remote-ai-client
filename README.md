@@ -42,7 +42,7 @@ chat prompt stays short but still marks every line as remote:
   via SSH tunnel 127.0.0.1:55247 -> server port 8000
   This is the REMOTE server. No local AI is involved.
 ============================================================
-[REMOTE colibri] you>
+you>
 ```
 
 `/bye` or `/exit` quits (SSH disconnects, nothing left listening),
