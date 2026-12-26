@@ -12,6 +12,8 @@ the trap this program exists to avoid).
 Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 First-time setup (key pair, server registration, first run):
 [docs/SETUP.md](docs/SETUP.md).
+Day-to-day use (options, chatting, thinking display):
+[docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 
 ## Usage
 
@@ -34,7 +36,7 @@ server asks for one. If the server lists several models you pick one;
 a single model is used automatically (`--model <id>` to pin).
 
 A header banner shows the service, server, and full model id once; the
-chat prompt stays short but still marks every line as remote:
+per-message prompt is a plain `you>`:
 
 ```
 ============================================================

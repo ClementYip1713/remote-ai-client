@@ -3,8 +3,9 @@
 Step-by-step setup for the Remote AI Client: generate an SSH key pair on
 your Windows laptop, register the public key on the server (Vast.ai or a
 generic Linux machine), start the AI service on the server, and connect
-for the first time. This is the user setup guide; building the client
-from source is covered in the README for developers.
+for the first time. This is the user setup guide; day-to-day use is in
+[USER-GUIDE.md](USER-GUIDE.md), and building the client from source is
+covered in the README for developers.
 
 The client establishes the SSH connection **and** the AI chat itself. The
 remote AI API is reached only through an SSH tunnel on a random free
@@ -291,10 +292,9 @@ a *new* server; a changed key is still refused.
   the answer, or start with `--show-thinking`. `/clear`
   resets conversation history. `/bye` or `/exit` quits — SSH
   disconnects and nothing is left listening on your laptop.
-- **The REMOTE banner/prompt is the point:** the header banner names
-  the service, server, and model you are actually talking to, and
-  every prompt keeps the REMOTE marker. If it does not say REMOTE,
-  you are not in this program.
+- **The REMOTE banner is the point:** the header banner names the
+  service, server, and model you are actually talking to. The
+  per-message prompt is a plain `you>`.
 - `--help` lists every option, including `--remote-port`,
   `--base-path`, `--model`, `--system`, and `--known-hosts`.
 

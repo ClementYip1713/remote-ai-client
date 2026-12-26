@@ -1,0 +1,233 @@
+# Remote AI Client — user guide
+
+How to use the Remote AI Client day to day: start it, connect, chat,
+and quit. This guide is the long form of `--help`.
+
+First-time setup — generating your SSH key pair, registering the public
+key with Vast.ai or on a Linux server, and starting the AI service — is
+in [SETUP.md](SETUP.md). Building the client from source is a developer
+task, covered in the README.
+
+## What it does
+
+RemoteAiClient is an SSH-tunneled chat client for remote Ollama /
+Colibri / Magnitude servers. It establishes the SSH connection **and**
+the AI chat itself, so local vs remote can never be mistaken. It never
+starts a local AI server and never invokes `ollama.exe` (the Windows
+Ollama CLI auto-launches a local server when nothing answers — the trap
+this program exists to avoid).
+
+## How it runs
+
+1. **SSH connect.** It connects to your server by SSH using your
+   private key (passphrase prompted with masked entry if the key has
+   one). On first connection the server's host-key fingerprint is
+   shown for you to confirm — take as long as you need — then
+   remembered; a later **changed** key is refused outright.
+2. **Tunnel.** It opens an SSH tunnel on a random free local port to
+   the AI service on the server (Ollama 11434, Colibri 8000, Magnitude
+   10100). The service is auto-detected by probing those ports, or
+   pinned with `--service`. The API is reached only through the
+   tunnel; it is never exposed publicly.
+3. **Model and chat.** It lists the server's models (you pick if there
+   are several), shows a header banner with the service, server, and
+   full model id once, then drops you at a plain chat prompt: `you>`.
+   Replies stream in cyan. The model's reasoning is hidden by default
+   (a brief `[thinking...]` indicator only); type `/thinking` in chat,
+   or pass `--show-thinking`, to see it dimmed in grey, separated from
+   the answer.
+4. **Quit.** `/bye` or `/exit` quits: SSH disconnects, the tunnel
+   closes, and nothing is left listening on your laptop.
+
+## Starting it
+
+Interactive — prompts for anything omitted, in this order: private key
+file, server IP address or hostname, SSH port, SSH username, service.
+Pressing Enter accepts the bracketed default.
+
+```
+.\RemoteAiClient.exe
+```
+
+Vast.ai instance running Colibri (Vast maps SSH to a non-standard
+port, e.g. `1345` — that is the `--ssh-port` value, not 22; the
+username on Vast is `root`):
+
+```
+.\RemoteAiClient.exe --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service colibri
+```
+
+Magnitude (API key prompted, masked, when the server asks for one):
+
+```
+.\RemoteAiClient.exe --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service magnitude
+```
+
+Auto-detect the service by probing (this is also the default when
+`--service` is omitted and you accept `auto` at the prompt; explicit
+`--service auto` counts as answered and does not prompt):
+
+```
+.\RemoteAiClient.exe --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service auto
+```
+
+Connectivity check only — connect, list models, and exit:
+
+```
+.\RemoteAiClient.exe --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --list-models
+```
+
+## All options
+
+Connection (prompted interactively if omitted):
+
+| Option | Meaning |
+|---|---|
+| `--key <path>` | Private key file (passphrase prompted, masked) |
+| `--host <ip\|hostname>` | Server IP address or hostname |
+| `--ssh-port <port>` | Server SSH port (default 22; Vast gives a mapped port) |
+| `--user <name>` | SSH username (default `root`) |
+
+Service:
+
+| Option | Meaning |
+|---|---|
+| `--service <name>` | `ollama` \| `colibri` \| `magnitude` \| `auto` (default auto-detect) |
+| `--remote-port <port>` | Override the service's remote API port |
+| `--base-path <path>` | Override the API base path (default `/v1`, Magnitude `/inference/v1`) |
+| `--model <id>` | Model id (default: pick from the server's list) |
+| `--api-key <key>` | API key (Magnitude). Prefer the masked prompt; a key on the command line is visible in process lists |
+| `--system <text>` | System prompt for the chat |
+| `--show-thinking` | Show the model's reasoning (dim grey) from the start; default is hidden. `/thinking` toggles it in chat either way |
+
+Safety / misc:
+
+| Option | Meaning |
+|---|---|
+| `--accept-new-host-key` | Trust a new server host key without asking (a **changed** key is still refused) |
+| `--known-hosts <path>` | Known-hosts store location (default `~/.remote-ai-client/known_hosts.json`) |
+| `--list-models` | Connect, list models, and exit (connectivity check) |
+| `--help` (or `-h`) | Show help and exit |
+
+## First connection: host-key confirmation
+
+The first time you connect to a server, the client fetches its host
+key, shows the fingerprint, and asks you to trust and remember it.
+Compare the fingerprint against a value you got out of band — the Vast
+instance page, or `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on
+the server (see [SETUP.md](SETUP.md)) — before answering yes.
+
+**There is no time limit on this step.** Confirmation happens outside
+the 30-second network timeout, which applies only to the connection
+itself. Take as long as you need to compare fingerprints.
+
+Once confirmed, the fingerprint is pinned in
+`~/.remote-ai-client/known_hosts.json`
+(`C:\Users\you\.remote-ai-client\known_hosts.json` on Windows). Later
+connections to the same server verify silently with no prompt.
+
+If a server later presents a **different** host key, the client
+refuses loudly (`!!! HOST KEY MISMATCH !!!`) before any
+authentication — that can mean a rebuilt server, the wrong
+IP/port reaching a different machine, or something worse. Only if you
+know the server was legitimately rebuilt: delete that server's entry
+from the known-hosts file (or the whole file) and reconnect; you will
+get the first-connection confirmation again. `--accept-new-host-key`
+skips confirmation for a *new* server; a changed key is still
+refused.
+
+## Service auto-detection and model picker
+
+With `auto`, the client probes the known remote ports through the
+tunnel, in this order, skipping ports where nothing answers:
+
+| Order | Service | Remote port | API base path | API key |
+|---|---|---|---|---|
+| 1 | Ollama | 11434 | `/v1` | none |
+| 2 | Colibri | 8000 | `/v1` | none |
+| 3 | Magnitude | 10100 | `/inference/v1` | prompted (masked) when the server replies `401` |
+
+Pinning with `--service ollama|colibri|magnitude` skips probing the
+other ports. If your service listens on a different port or path, use
+`--remote-port` and `--base-path` instead of reconfiguring the server.
+
+After connecting, the client lists the server's models. If there are
+several, you pick one; a single model is used automatically.
+`--model <id>` pins a model and skips the picker. Note the model id
+shown is exactly what the server reports — some servers report long
+ids (for example a full `hf:...` path); that is the server's naming,
+not a client bug.
+
+## The header banner and prompt
+
+Once connected, a header banner shows the full detail once:
+
+```
+============================================================
+  REMOTE COLIBRI  203.0.113.10  model: qwen3.6-colibri
+  via SSH tunnel 127.0.0.1:55247 -> server port 8000
+  This is the REMOTE server. No local AI is involved.
+============================================================
+Type your message. /bye or /exit quits, /clear resets history, /thinking toggles reasoning display (hidden by default).
+
+you>
+```
+
+The local tunnel port (55247 above) is a random free port chosen per
+run — never a fixed port that could collide with, or be mistaken for,
+a local Ollama. The per-message prompt is a plain `you>`; the REMOTE
+service, server, and model detail lives in the header.
+
+## Chatting
+
+- Type a message and press Enter. The reply **streams** in as the
+  model generates it, in **cyan**.
+- **Reasoning ("thinking") is hidden by default:** you see a brief
+  `[thinking...]` indicator, then the answer. Type `/thinking` to
+  toggle it on — reasoning then shows in dim grey, separated from the
+  cyan answer — and `/thinking` again to hide it. `--show-thinking`
+  starts with it shown. Reasoning is display only; it is never added
+  to the conversation history sent back to the model.
+- `/clear` resets the conversation history (the system prompt, if
+  any, is kept).
+- `/bye` or `/exit` quits: SSH disconnects, the tunnel closes, and
+  nothing is left listening. Ctrl+Z then Enter (end of input) also
+  exits cleanly.
+- Sitting at the prompt is safe: the client sends SSH keepalives
+  every 5 seconds, so servers that drop idle SSH connections will not
+  cut you off while you think or type.
+
+## Safety properties
+
+- **Random free local tunnel port** (never a fixed 11435) — cannot
+  collide with, or be mistaken for, a local Ollama.
+- **Tunnel ownership verified** (SSH up, forward started, loopback
+  connect succeeds) before any request is sent; it fails loudly
+  otherwise rather than sending your chat somewhere unexpected.
+- **Host-key fingerprint** confirmed on first connection, pinned
+  afterwards, changed key refused.
+- **Deterministic cleanup:** the forwarded port and SSH connection
+  close with the program; nothing is left listening after exit.
+- **API ports are never exposed publicly;** everything rides the SSH
+  tunnel. The AI service should bind to the server's localhost only
+  (see [SETUP.md](SETUP.md)).
+- **No local AI:** the program never starts a local AI server and
+  never invokes `ollama.exe`, so local vs remote can never be
+  mistaken. It works with no Ollama installed on your laptop at all.
+- **Secrets stay masked:** the key passphrase and the Magnitude API
+  key are prompted with masked entry and never stored. Avoid
+  `--api-key` on the command line where the masked prompt will do —
+  command lines are visible in process lists.
+
+## Common problems
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `Permission denied (publickey)` | Wrong username, or the public key is not registered on the server | Check `--user` (Vast: `root`); confirm the public key is registered — see [SETUP.md](SETUP.md) sections 3–4 |
+| `SSH tunnel is down; cannot send` | The SSH connection dropped (server restart, network loss, instance destroyed) | Reconnect; if it recurs while idle on an old client version, update the client (current versions send 5-second SSH keepalives) |
+| Auto-detect finds no service | AI service not running on the server, or on a different port | Confirm the service is up on the server (11434 / 8000 / 10100), or pin `--service` with `--remote-port` |
+| `!!! HOST KEY MISMATCH !!!` | Server rebuilt, wrong IP/port, or man-in-the-middle | Verify out of band first; only if legitimate, delete the known-hosts entry and reconnect (see above) |
+| Magnitude keeps asking for the API key / `401` | Wrong API key | Enter the key the Magnitude server generated, at the masked prompt |
+
+Full troubleshooting, including key generation and server-side setup,
+is in [SETUP.md](SETUP.md) section 8.
