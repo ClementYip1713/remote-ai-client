@@ -72,6 +72,11 @@ internal static class Program
         // non-interactive: it only checks the presented key is still the one
         // just verified, refusing if it changed between phases.
         using var ssh = new SshClient(MakeConnectionInfo(options, keyFile));
+        // Keepalives: some servers (Vast images: ClientAliveInterval 10,
+        // ClientAliveCountMax 2) drop an idle SSH connection after ~20-30s,
+        // which killed the tunnel while sitting at the chat prompt. A 5s
+        // keepalive keeps the session — and tunnel — alive while thinking.
+        ssh.KeepAliveInterval = TimeSpan.FromSeconds(5);
         ssh.HostKeyReceived += (_, e) =>
         {
             e.CanTrust = KnownHosts.FingerprintOf(e.HostKey) == trustedFingerprint;
