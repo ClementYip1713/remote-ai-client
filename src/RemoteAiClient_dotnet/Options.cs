@@ -20,6 +20,7 @@ public sealed class Options
     public bool ListModelsOnly;
     public bool ShowThinking;        // --show-thinking: reasoning shown (dim) from the start
     public bool PwdAuth;             // --PwdAuth: SSH password auth instead of key (default)
+    public bool TokenAuth;           // --TokenAsUsernameAuth: username itself is a bearer token
 
     public static void PrintHelp()
     {
@@ -31,7 +32,10 @@ public sealed class Options
                  private key (passphrase prompted, masked, if the key has
                  one). With --PwdAuth it uses an SSH password instead
                  (prompted, masked, only after the host key is verified)
-                 — for password-only servers; key auth is preferred.
+                 — for password-only servers. With --TokenAsUsernameAuth
+                 the SSH username itself is a bearer token (gateway style,
+                 e.g. InstaBox) and no key or password is used. Key auth
+                 is the default and preferred.
                  On first connection the server's host-key fingerprint is
                  shown for you to confirm — take as long as you need — then
                  remembered; a later CHANGED key is refused outright.
@@ -66,6 +70,8 @@ public sealed class Options
                 RemoteAiClient --host 203.0.113.10 --ssh-port 1345 --list-models
               Password-only server (no key file; password prompted, masked):
                 RemoteAiClient --PwdAuth --host 203.0.113.10 --ssh-port 2222 --user alice
+              Token-as-username gateway (token prompted, masked):
+                RemoteAiClient --TokenAsUsernameAuth --host ssh.example.sh --ssh-port 2222 --service colibri
 
             Connection (prompted interactively if omitted):
               --key <path>          Private key file (passphrase prompted, masked).
@@ -74,10 +80,22 @@ public sealed class Options
                                     key (alias --pwd-auth). No key file is used;
                                     the password is prompted with masked entry
                                     after host-key verification, never stored.
-                                    Cannot be combined with --key.
+                                    Cannot be combined with --key or
+                                    --TokenAsUsernameAuth.
+              --TokenAsUsernameAuth The SSH username itself is a bearer token
+                                    (alias --token-as-username-auth), as some
+                                    gateways use (e.g. InstaBox): the server
+                                    verifies neither key nor password. No key
+                                    file or password is used. If --user is
+                                    omitted the token is prompted with masked
+                                    entry (preferred: a token given with
+                                    --user lands in shell history and process
+                                    lists). Treat the token like a password.
+                                    Cannot be combined with --key or --PwdAuth.
               --host <ip|hostname>  Server IP address or hostname
               --ssh-port <port>     Server SSH port (default 22; Vast gives a mapped port)
-              --user <name>         SSH username (default root)
+              --user <name>         SSH username (default root; with
+                                    --TokenAsUsernameAuth, the token itself)
 
             Service:
               --service <name>      ollama | colibri | magnitude | auto (default auto-detect)
@@ -148,19 +166,27 @@ public sealed class Options
                 case "--list-models": o.ListModelsOnly = true; break;
                 case "--show-thinking": o.ShowThinking = true; break;
                 case "--PwdAuth": case "--pwd-auth": o.PwdAuth = true; break;
+                case "--TokenAsUsernameAuth": case "--token-as-username-auth":
+                    o.TokenAuth = true; break;
                 default: throw new ArgumentException($"Unknown option '{args[i]}'. Try --help.");
             }
         }
         if (o.PwdAuth && o.KeyFile is not null)
             throw new ArgumentException(
                 "--PwdAuth and --key are mutually exclusive: use one authentication method. Try --help.");
+        if (o.TokenAuth && o.KeyFile is not null)
+            throw new ArgumentException(
+                "--TokenAsUsernameAuth and --key are mutually exclusive: use one authentication method. Try --help.");
+        if (o.TokenAuth && o.PwdAuth)
+            throw new ArgumentException(
+                "--TokenAsUsernameAuth and --PwdAuth are mutually exclusive: use one authentication method. Try --help.");
         return o;
     }
 
     /// <summary>Fill in anything missing by prompting. Returns false if the user bailed out.</summary>
     public bool PromptForMissing()
     {
-        if (!PwdAuth)
+        if (!PwdAuth && !TokenAuth)
         {
             KeyFile ??= ConsoleInput.Prompt("Private key file",
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -187,7 +213,19 @@ public sealed class Options
             SshPort = p;
         }
 
-        if (!UsernameSet)
+        if (!UsernameSet && TokenAuth)
+        {
+            // The username IS the credential: prompt masked, never echo it.
+            // (Giving it with --user works but lands in shell history and
+            // process lists; the masked prompt avoids both.)
+            Username = ConsoleInput.ReadSecret("SSH token (username): ").Trim();
+            if (Username.Length == 0)
+            {
+                Console.Error.WriteLine("SSH token must not be empty.");
+                return false;
+            }
+        }
+        else if (!UsernameSet)
         {
             var user = ConsoleInput.Prompt("SSH username", Username);
             if (!string.IsNullOrWhiteSpace(user))

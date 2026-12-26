@@ -49,16 +49,28 @@ can be revoked at any time by removing the public key from the
 server. That is why setup starts with generating the pair.
 
 SSH itself also supports password authentication, and some servers
-accept only that (for example a gateway issuing a temporary panel
-password, with no way to register a key). For those, the client has
-`--PwdAuth`: no key file, password prompted with masked entry only
+accept only that (for example Prepare.sh machines, whose gateway
+issues a temporary panel password with no way to register a key).
+For those, the client has `--PwdAuth`, which must be explicitly
+specified: no key file, password prompted with masked entry only
 after the host key is verified, sent only inside the encrypted SSH
 connection, never stored. Key authentication remains the default and
 the preferred method — use `--PwdAuth` only when the server gives no
 key option. Vast.ai, for example, is keys-only: password
-authentication is disabled on its instances. (A token-in-username
-gateway such as InstaBox's is a third arrangement — neither key nor
-password authentication — and `--PwdAuth` does not apply there.)
+authentication is disabled on its instances.
+
+A third arrangement exists: some gateways (InstaBox machines, for
+example) authenticate by a **token placed in the SSH username
+itself** — neither key nor password authentication; whoever presents
+the token is let in. For those, the client has
+`--TokenAsUsernameAuth`, which must be explicitly specified: no key
+file, no password, and if you omit `--user` the token is prompted
+with masked entry. Treat the token like a password — it typically
+expires and can be revoked provider-side, and a token typed on the
+command line (`--user <token>`) lands in shell history and process
+lists, which is why the masked prompt is preferred. The three modes
+(key by default, `--PwdAuth`, `--TokenAsUsernameAuth`) cannot be
+combined.
 
 One key pair per purpose is good practice: a dedicated key for rented
 GPU machines, named so you can tell it apart later. This guide uses
@@ -264,6 +276,16 @@ is prompted (masked) at connect time, after host-key verification:
 .\RemoteAiClient.exe --PwdAuth --host 203.0.113.10 --ssh-port 2222 --user alice --service auto
 ```
 
+**Token-as-username gateway instead** (e.g. InstaBox): add
+`--TokenAsUsernameAuth` and drop `--key`. There is no key-file or
+password prompt; interactive prompts run host, SSH port, token
+(masked entry — omit `--user` so the token stays out of shell
+history), service:
+
+```
+.\RemoteAiClient.exe --TokenAsUsernameAuth --host ssh.instabox.sh --ssh-port 2222 --service auto
+```
+
 Then, in order:
 
 1. **Passphrase prompt** (if the key has one): masked entry, characters
@@ -347,7 +369,8 @@ a *new* server; a changed key is still refused.
 | `Private key file not found: ...` | Wrong `--key` path, or you pointed at the `.pub` file | Point `--key` at the private key file (no `.pub` suffix); check the path exists |
 | Passphrase rejected / key will not load | Wrong passphrase | Re-run and type it carefully (entry is masked); there is no recovery — if forgotten, generate a new key pair and re-register the public key |
 | `SSH authentication failed: password rejected` | Wrong username/password with `--PwdAuth`, or the server refuses password authentication (`PasswordAuthentication no`) | Check the credentials; on a key-only server (e.g. Vast) drop `--PwdAuth` and use `--key` |
-| `--PwdAuth and --key are mutually exclusive` | Both flags given | Pick one authentication method: `--key` (default) or `--PwdAuth` |
+| `--PwdAuth and --key are mutually exclusive` (or the `--TokenAsUsernameAuth` variants) | Two authentication modes given | Pick one: `--key` (default), `--PwdAuth`, or `--TokenAsUsernameAuth` |
+| `SSH authentication failed: token rejected` | Wrong/expired/revoked token with `--TokenAsUsernameAuth`, or the server is not a token gateway | Get a fresh token from the provider; confirm the server really uses token-as-username authentication |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt (new host key), wrong IP/port reaching a different machine, or a man-in-the-middle | Verify out of band first (Vast instance page / `ssh-keygen -lf` on the server). Only if legitimate, delete the entry from `~/.remote-ai-client/known_hosts.json` and reconnect to re-confirm |
 | SSH connection times out (~30 s) | Wrong IP or SSH port, instance not finished starting, or firewall | Recheck IP and mapped SSH port from the provider page; wait for the instance to report running. Note: the host-key confirmation prompt itself has **no** timeout — a timeout means the network connection, not your reading speed |
 | Auto-detect finds no service (`... no ollama answering` for all three) | AI service not running on the server, bound to a different port, or crashed | On the server, confirm the service is up and listening on localhost (11434 / 8000 / 10100); or pin it with `--service` plus `--remote-port` if it uses another port |
@@ -374,6 +397,11 @@ a *new* server; a changed key is still refused.
   verification, sent only inside the encrypted SSH connection, tried
   once, and never stored. On servers you control, keep
   `PasswordAuthentication no` (section 4).
+- **Treat a token-as-username token like a password.**
+  `--TokenAsUsernameAuth` is for bearer-token gateways (e.g. InstaBox);
+  whoever holds the token has your access until it expires or is
+  revoked. Prefer the masked token prompt over `--user <token>` on the
+  command line, which lands in shell history and process lists.
 - **Host-key pinning** protects you from silently connecting to the
   wrong machine. Confirm the fingerprint on first connection against
   a value you got out of band; treat a mismatch as a stop sign, not a

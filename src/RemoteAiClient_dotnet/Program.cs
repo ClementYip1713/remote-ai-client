@@ -24,13 +24,22 @@ internal static class Program
 
         // Default: public-key authentication. With --PwdAuth: password
         // authentication, prompted only AFTER host-key verification below,
-        // so the password is never sent to an unverified server.
+        // so the password is never sent to an unverified server. With
+        // --TokenAsUsernameAuth: the username itself is a bearer token
+        // (gateway style, e.g. InstaBox) and the server verifies neither
+        // key nor password. SSH.NET has no public "none" authentication
+        // method, but it always tries SSH "none" authentication first to
+        // learn the supported methods; a token gateway accepts that based
+        // on the username alone, so the placeholder password below is
+        // never actually used (and is empty, never prompted). If a server
+        // does not accept none-auth, authentication simply fails.
         AuthenticationMethod phase1Auth;
         PrivateKeyFile? keyFile = null;
-        if (options.PwdAuth)
+        if (options.PwdAuth || options.TokenAuth)
         {
             // Phase 1 aborts before authentication, so this placeholder
-            // password is never sent; the real one is prompted later.
+            // password is never sent; with --PwdAuth the real one is
+            // prompted later, with --TokenAsUsernameAuth there is none.
             phase1Auth = new PasswordAuthenticationMethod(options.Username, string.Empty);
         }
         else
@@ -46,7 +55,9 @@ internal static class Program
 
         var knownHosts = new KnownHosts(options.KnownHostsPath);
 
-        Console.WriteLine($"Connecting via SSH to {options.Username}@{options.Host}:{options.SshPort} ...");
+        // In token mode the username is a credential: never print it.
+        var displayUser = options.TokenAuth ? "<token>" : options.Username;
+        Console.WriteLine($"Connecting via SSH to {displayUser}@{options.Host}:{options.SshPort} ...");
 
         // Phase 1: fetch the host key on a throwaway connection that aborts
         // before authentication, then verify/confirm it OUTSIDE any timeout.
@@ -109,7 +120,12 @@ internal static class Program
         catch (SshAuthenticationException)
         {
             // One attempt only, no retry loop. Do not echo any secret.
-            Console.Error.WriteLine(options.PwdAuth
+            Console.Error.WriteLine(options.TokenAuth
+                ? $"SSH authentication failed: token rejected for " +
+                  $"<token>@{options.Host}. Check the token is correct and " +
+                  "has not expired or been revoked, and that this server " +
+                  "really uses token-as-username authentication."
+                : options.PwdAuth
                 ? $"SSH authentication failed: password rejected for " +
                   $"{options.Username}@{options.Host}. Check the username and " +
                   "password, and that the server allows PasswordAuthentication."

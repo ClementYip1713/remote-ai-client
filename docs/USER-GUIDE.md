@@ -21,8 +21,9 @@ this program exists to avoid).
 
 1. **SSH connect.** By default it connects to your server by SSH
    using your private key (passphrase prompted with masked entry if
-   the key has one). With `--PwdAuth` it uses an SSH password instead
-   (see "Authentication" below). On first connection the server's host-key fingerprint is
+   the key has one). With `--PwdAuth` it uses an SSH password instead,
+   and with `--TokenAsUsernameAuth` the username itself is a bearer
+   token (see "Authentication" below). On first connection the server's host-key fingerprint is
    shown for you to confirm — take as long as you need — then
    remembered; a later **changed** key is refused outright.
 2. **Tunnel.** It opens an SSH tunnel on a random free local port to
@@ -80,6 +81,15 @@ username, service, and the password at connect time:
 .\RemoteAiClient.exe --PwdAuth --host 203.0.113.10 --ssh-port 2222 --user alice
 ```
 
+Token-as-username gateway (e.g. InstaBox) — no key file, no password;
+the username is the credential. Interactive prompts run host, SSH
+port, token (masked), service. Omit `--user` so the token is prompted
+with masked entry instead of landing in shell history:
+
+```
+.\RemoteAiClient.exe --TokenAsUsernameAuth --host ssh.instabox.sh --ssh-port 2222 --service colibri
+```
+
 Connectivity check only — connect, list models, and exit:
 
 ```
@@ -93,10 +103,11 @@ Connection (prompted interactively if omitted):
 | Option | Meaning |
 |---|---|
 | `--key <path>` | Private key file (passphrase prompted, masked). Default authentication |
-| `--PwdAuth` | SSH password authentication instead of a key (alias `--pwd-auth`). No key file; password prompted masked after host-key verification, never stored. Cannot be combined with `--key` |
+| `--PwdAuth` | SSH password authentication instead of a key (alias `--pwd-auth`). No key file; password prompted masked after host-key verification, never stored. Cannot be combined with `--key` or `--TokenAsUsernameAuth` |
+| `--TokenAsUsernameAuth` | The SSH username itself is a bearer token (alias `--token-as-username-auth`), gateway style (e.g. InstaBox); neither key nor password is verified. Token prompted masked if `--user` omitted. Cannot be combined with `--key` or `--PwdAuth` |
 | `--host <ip\|hostname>` | Server IP address or hostname |
 | `--ssh-port <port>` | Server SSH port (default 22; Vast gives a mapped port) |
-| `--user <name>` | SSH username (default `root`) |
+| `--user <name>` | SSH username (default `root`; with `--TokenAsUsernameAuth`, the token itself — prefer the masked prompt) |
 
 Service:
 
@@ -119,10 +130,17 @@ Safety / misc:
 | `--list-models` | Connect, list models, and exit (connectivity check) |
 | `--help` (or `-h`) | Show help and exit |
 
-## Authentication: key by default, password with `--PwdAuth`
+## Authentication: three explicit modes, key by default
 
 SSH servers choose which authentication methods they accept, in their
-`sshd_config`. This client supports two:
+`sshd_config`. This client supports three, and you must say which one
+you mean — the non-default modes are never tried silently:
+
+| Mode | How you select it | Example |
+|---|---|---|
+| Key-Pair | **Default** — nothing to specify (`--key <path>` gives the key file) | Vast.ai machine |
+| PwdAuth | Must be **explicitly specified** with `--PwdAuth` | Prepare.sh machines |
+| TokenAsUsernameAuth | Must be **explicitly specified** with `--TokenAsUsernameAuth` | InstaBox machines |
 
 - **Public key (default, preferred).** Your private key stays on your
   laptop; the server holds the matching public key. No secret is sent
@@ -137,6 +155,22 @@ SSH servers choose which authentication methods they accept, in their
   has been verified**, is sent only inside the encrypted SSH
   connection, is tried once (a wrong password fails with a clear
   error, no retry loop), and is never stored or logged.
+- **Token as username (`--TokenAsUsernameAuth`).** Some gateways
+  authenticate by a token placed in the SSH username itself — InstaBox's
+  gateway works this way. It is neither key nor password
+  authentication: the server verifies no key and no password, and
+  whoever presents the token is let in. No key file or password is
+  needed or prompted for. **Treat the token like a password:** it
+  usually expires (InstaBox tokens are short-lived) and can be revoked
+  provider-side; anyone holding it has your access until then. If you
+  omit `--user`, the client prompts for the token with masked entry —
+  prefer that, because a token given with `--user <token>` lands in
+  your shell history and is visible in process lists while the client
+  runs. The client never echoes the token in its own output (the
+  connecting line shows `<token>@host`). The token does travel inside
+  the encrypted SSH connection, so network observers do not see it;
+  the exposure is local (history, process lists, anywhere you paste
+  the command).
 
 Server-side good practice is to accept keys and refuse passwords:
 
@@ -147,12 +181,12 @@ KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 ```
 
-Use `--PwdAuth` only when the server gives you no key option.
-Note the distinction with token gateways: InstaBox's SSH gateway, for
-example, authenticates by a token placed in the username — it is
-neither key nor password authentication, and `--PwdAuth` does not
-apply there. `--PwdAuth` is for a password-only SSH server or gateway
-such as Prepare.sh.
+Use `--PwdAuth` or `--TokenAsUsernameAuth` only when the server gives
+you no key option, and only the one that matches how that server
+actually authenticates: `--PwdAuth` for a password-only SSH server or
+gateway such as Prepare.sh, `--TokenAsUsernameAuth` for a
+token-in-username gateway such as InstaBox. The three modes cannot be
+combined; giving two is an error.
 
 ## First connection: host-key confirmation
 
@@ -260,8 +294,8 @@ service, server, and model detail lives in the header.
   never invokes `ollama.exe`, so local vs remote can never be
   mistaken. It works with no Ollama installed on your laptop at all.
 - **Secrets stay masked:** the key passphrase, the `--PwdAuth` SSH
-  password, and the Magnitude API key are prompted with masked entry
-  and never stored. The SSH password is asked only after host-key
+  password, the `--TokenAsUsernameAuth` token, and the Magnitude API
+  key are prompted with masked entry and never stored. The SSH password is asked only after host-key
   verification and sent only inside the encrypted connection. Avoid
   `--api-key` on the command line where the masked prompt will do —
   command lines are visible in process lists.
@@ -272,6 +306,7 @@ service, server, and model detail lives in the header.
 |---|---|---|
 | `Permission denied (publickey)` | Wrong username, or the public key is not registered on the server | Check `--user` (Vast: `root`); confirm the public key is registered — see [SETUP.md](SETUP.md) sections 3–4 |
 | `SSH authentication failed: password rejected` | Wrong username/password with `--PwdAuth`, or the server does not allow password authentication | Check the credentials; if the server is key-only (e.g. Vast), drop `--PwdAuth` and use `--key` |
+| `SSH authentication failed: token rejected` | Wrong/expired/revoked token with `--TokenAsUsernameAuth`, or the server is not a token gateway | Get a fresh token from the provider; confirm the server really uses token-as-username authentication |
 | `SSH tunnel is down; cannot send` | The SSH connection dropped (server restart, network loss, instance destroyed) | Reconnect; if it recurs while idle on an old client version, update the client (current versions send 5-second SSH keepalives) |
 | Auto-detect finds no service | AI service not running on the server, or on a different port | Confirm the service is up on the server (11434 / 8000 / 10100), or pin `--service` with `--remote-port` |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt, wrong IP/port, or man-in-the-middle | Verify out of band first; only if legitimate, delete the known-hosts entry and reconnect (see above) |

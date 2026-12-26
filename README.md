@@ -24,11 +24,17 @@ RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --
 Anything omitted is prompted interactively (key file, host, SSH port,
 SSH username, service).
 The key passphrase is asked with masked entry. Public-key
-authentication is the default and the preferred method; for a
-password-only server, `--PwdAuth` switches to SSH password
-authentication (no key file; password prompted with masked entry only
-after the host key is verified, never stored; `--key` and `--PwdAuth`
-cannot be combined). On first connection to a server,
+authentication is the default and the preferred method (e.g. a
+Vast.ai machine). Two alternatives exist for servers that give no key
+option; each must be explicitly specified, and the three cannot be
+combined: `--PwdAuth` for a password-only server (e.g. Prepare.sh
+machines; no key
+file; password prompted with masked entry only after the host key is
+verified, never stored), and `--TokenAsUsernameAuth` for gateways
+where the SSH username itself is a bearer token (e.g. InstaBox; no key
+or password is verified — the token is prompted with masked entry if
+`--user` is omitted, since a token on the command line lands in shell
+history and process lists; e.g. InstaBox machines). On first connection to a server,
 its host-key fingerprint is shown for confirmation and remembered in
 `~/.remote-ai-client/known_hosts.json`; a later **changed** key is refused
 outright (delete the entry deliberately if the server was rebuilt).
@@ -81,7 +87,9 @@ dotnet publish src/RemoteAiClient_dotnet -c Release -r win-x64 --self-contained 
   succeeds) before any request is sent; fails loudly otherwise.
 - Host-key fingerprint confirmed on first connection, pinned afterwards.
   With `--PwdAuth` the password is prompted only after that verification
-  and sent only inside the encrypted SSH connection. Server-side good
+  and sent only inside the encrypted SSH connection. With
+  `--TokenAsUsernameAuth` the token is never echoed in the client's own
+  output. Server-side good
   practice remains key-only: `PubkeyAuthentication yes`,
   `PasswordAuthentication no` (Vast.ai enforces this).
 - Deterministic cleanup via `Dispose`: forwarded port and SSH connection
