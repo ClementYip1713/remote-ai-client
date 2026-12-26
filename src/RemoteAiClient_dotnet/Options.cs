@@ -7,6 +7,7 @@ public sealed class Options
     public int SshPort = 22;
     public bool SshPortSet;
     public string Username = "root";
+    public bool UsernameSet;         // --user given
     public string? Service;          // null = auto-detect
     public bool ServiceSet;          // --service given (incl. explicit "auto")
     public int? RemotePort;          // override service default
@@ -77,7 +78,7 @@ public sealed class Options
                 case "--key": o.KeyFile = Next("--key"); break;
                 case "--host": o.Host = Next("--host"); break;
                 case "--ssh-port": o.SshPort = NextPort("--ssh-port"); o.SshPortSet = true; break;
-                case "--user": o.Username = Next("--user"); break;
+                case "--user": o.Username = Next("--user"); o.UsernameSet = true; break;
                 case "--service":
                     var s = Next("--service");
                     o.ServiceSet = true;
@@ -125,6 +126,13 @@ public sealed class Options
                 return false;
             }
             SshPort = p;
+        }
+
+        if (!UsernameSet)
+        {
+            var user = ConsoleInput.Prompt("SSH username", Username);
+            if (!string.IsNullOrWhiteSpace(user))
+                Username = user.Trim();
         }
 
         if (!ServiceSet && Service is null && RemotePort is null)
