@@ -89,7 +89,9 @@ public sealed class KnownHosts
 
     private void Save()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        var dir = Path.GetDirectoryName(_path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
         var json = JsonSerializer.Serialize(_entries, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(_path, json);
     }
