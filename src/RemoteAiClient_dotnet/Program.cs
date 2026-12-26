@@ -31,32 +31,54 @@ internal static class Program
         }
 
         var knownHosts = new KnownHosts(options.KnownHostsPath);
-        var connectionInfo = new ConnectionInfo(
-            options.Host!, options.SshPort, options.Username,
-            new PrivateKeyAuthenticationMethod(options.Username, keyFile))
-        {
-            Timeout = TimeSpan.FromSeconds(30),
-        };
-
-        using var ssh = new SshClient(connectionInfo);
-        var hostKeyTrusted = false;
-        ssh.HostKeyReceived += (_, e) =>
-        {
-            try
-            {
-                hostKeyTrusted = knownHosts.Verify(
-                    options.Host!, options.SshPort, e.HostKeyName, e.HostKey,
-                    options.AcceptNewHostKey);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Host-key verification error: {ex}");
-                hostKeyTrusted = false;
-            }
-            e.CanTrust = hostKeyTrusted;
-        };
 
         Console.WriteLine($"Connecting via SSH to {options.Username}@{options.Host}:{options.SshPort} ...");
+
+        // Phase 1: fetch the host key on a throwaway connection that aborts
+        // before authentication, then verify/confirm it OUTSIDE any timeout.
+        // SSH.NET's ConnectionInfo.Timeout covers the whole Connect() call,
+        // including the HostKeyReceived callback — prompting inside it meant
+        // a human comparing fingerprints was killed after 30 seconds.
+        // Confirmation here has no time limit; a mismatch is refused before
+        // any authentication attempt.
+        (string KeyType, byte[] HostKey)? fetched;
+        try { fetched = FetchHostKey(options, keyFile); }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"SSH connection failed: {ex.Message}");
+            return 1;
+        }
+        if (fetched is null)
+        {
+            Console.Error.WriteLine("SSH connection failed: server presented no host key.");
+            return 1;
+        }
+        bool hostKeyTrusted;
+        try
+        {
+            hostKeyTrusted = knownHosts.Verify(
+                options.Host!, options.SshPort, fetched.Value.KeyType, fetched.Value.HostKey,
+                options.AcceptNewHostKey);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Host-key verification error: {ex}");
+            hostKeyTrusted = false;
+        }
+        if (!hostKeyTrusted) return 1;
+        var trustedFingerprint = KnownHosts.FingerprintOf(fetched.Value.HostKey);
+
+        // Phase 2: the real connection, 30s network timeout. The handler is
+        // non-interactive: it only checks the presented key is still the one
+        // just verified, refusing if it changed between phases.
+        using var ssh = new SshClient(MakeConnectionInfo(options, keyFile));
+        ssh.HostKeyReceived += (_, e) =>
+        {
+            e.CanTrust = KnownHosts.FingerprintOf(e.HostKey) == trustedFingerprint;
+            if (!e.CanTrust)
+                Console.Error.WriteLine(
+                    "Host key changed between verification and connection; refusing.");
+        };
         try { ssh.Connect(); }
         catch (Exception ex)
         {
@@ -76,6 +98,36 @@ internal static class Program
             try { if (ssh.IsConnected) ssh.Disconnect(); } catch { /* exiting anyway */ }
             Console.WriteLine("SSH disconnected. Nothing left listening.");
         }
+    }
+
+    private static ConnectionInfo MakeConnectionInfo(Options options, PrivateKeyFile keyFile) =>
+        new(options.Host!, options.SshPort, options.Username,
+            new PrivateKeyAuthenticationMethod(options.Username, keyFile))
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+        };
+
+    /// <summary>Phase 1: connect only far enough to learn the host key.
+    /// The handler captures it and refuses trust, so SSH.NET aborts before
+    /// authentication; the resulting exception is expected. Returns null if
+    /// no host key was presented.</summary>
+    private static (string KeyType, byte[] HostKey)? FetchHostKey(
+        Options options, PrivateKeyFile keyFile)
+    {
+        (string KeyType, byte[] HostKey)? captured = null;
+        using var probe = new SshClient(MakeConnectionInfo(options, keyFile));
+        probe.HostKeyReceived += (_, e) =>
+        {
+            captured = (e.HostKeyName, e.HostKey);
+            e.CanTrust = false; // abort before authentication, by design
+        };
+        try { probe.Connect(); }
+        catch (Exception) when (captured is not null)
+        {
+            // Expected: refusing trust aborts the handshake after key exchange.
+        }
+        try { if (probe.IsConnected) probe.Disconnect(); } catch { /* probe only */ }
+        return captured;
     }
 
     private static PrivateKeyFile LoadKey(string path)
