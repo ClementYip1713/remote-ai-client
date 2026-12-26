@@ -2,8 +2,9 @@
 
 Step-by-step setup for the Remote AI Client: generate an SSH key pair on
 your Windows laptop, register the public key on the server (Vast.ai or a
-generic Linux machine), start the AI service on the server, build the
-client, and connect for the first time.
+generic Linux machine), start the AI service on the server, and connect
+for the first time. This is the user setup guide; building the client
+from source is covered in the README for developers.
 
 The client establishes the SSH connection **and** the AI chat itself. The
 remote AI API is reached only through an SSH tunnel on a random free
@@ -23,12 +24,10 @@ the server. Run them one at a time, not chained.
   ssh-keygen --help
   ```
 
-- **.NET 8 SDK** to build the client — or skip the SDK and use a
-  published single-file `RemoteAiClient.exe` (see section 6). Check:
-
-  ```
-  dotnet --version
-  ```
+- **The published `RemoteAiClient.exe`** — a single self-contained
+  executable; no .NET install is needed to run it. Put it in a folder
+  you can open in PowerShell. (Building it from source is a developer
+  task, covered in the README.)
 
 - **A server** to connect to: a rented Vast.ai instance, or any Linux
   machine you can SSH into, running one of the supported AI services
@@ -102,7 +101,7 @@ instance accepts it:
 5. **Host-key fingerprint:** the instance page / SSH connection info
    shows the server's host-key fingerprint. Note it — on first
    connection the client shows the fingerprint it received and asks you
-   to confirm; compare the two before trusting (section 7).
+   to confirm; compare the two before trusting (section 6).
 
 The AI service itself (Ollama etc.) still has to be installed and
 started on the instance — see section 5. It must listen on the
@@ -198,31 +197,12 @@ Brief start pointers (full install guides are out of scope here):
   the API key it generates — the client prompts for it (masked) when
   the server answers `401`.
 
-**No GPU handy? Test with the mock.** `tests/mock_server.py` in this
-repo is a dependency-free Python mock of the same API (canned echo
-replies, not a real model). Run it on the server to prove the whole
+**No GPU handy? Test with the mock.** A mock server that imitates the
+same API (canned echo replies, not a real model) is available with the
+client's test materials. Run it on the server to prove the whole
 chain — key, tunnel, host-key pinning, chat — before renting anything.
-See `tests/README.md` for run modes (Colibri / Ollama / Magnitude).
 
-## 6. Build the client
-
-From the repo root on your laptop:
-
-```
-dotnet build src/RemoteAiClient_dotnet -c Release
-```
-
-Or publish a single self-contained Windows executable (no .NET install
-needed where it runs):
-
-```
-dotnet publish src/RemoteAiClient_dotnet -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
-```
-
-The published `RemoteAiClient.exe` appears under
-`src\RemoteAiClient_dotnet\bin\Release\net8.0\win-x64\publish\`.
-
-## 7. First run
+## 6. First run
 
 Full command-line example (Vast-style mapped SSH port):
 
@@ -289,9 +269,9 @@ whole file) and reconnect; you will get the first-connection
 confirmation again. `--accept-new-host-key` skips the confirmation for
 a *new* server; a changed key is still refused.
 
-## 8. Daily use
+## 7. Daily use
 
-- **Connect:** same command as section 7. With the host key pinned and
+- **Connect:** same command as section 6. With the host key pinned and
   `--service` given, it goes straight to the passphrase prompt and
   chat. `--service colibri` / `--service magnitude` skips probing the
   other ports; `--service auto` probes in order.
@@ -312,7 +292,7 @@ a *new* server; a changed key is still refused.
 - `--help` lists every option, including `--remote-port`,
   `--base-path`, `--model`, `--system`, and `--known-hosts`.
 
-## 9. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -324,9 +304,9 @@ a *new* server; a changed key is still refused.
 | Auto-detect finds no service (`... no ollama answering` for all three) | AI service not running on the server, bound to a different port, or crashed | On the server, confirm the service is up and listening on localhost (11434 / 8000 / 10100); or pin it with `--service` plus `--remote-port` if it uses another port |
 | Magnitude: repeated `401` / API-key prompt | Wrong API key | Enter the key the Magnitude server generated; prefer the masked prompt over `--api-key` on the command line (visible in process lists) |
 | Chat works but is extremely slow | Two AI engines running at once, one pushed to CPU; or a model too big for the GPU | Stop the other service — one engine owns the GPU at a time (section 5) |
-| Prompted for service despite `--service auto` | Old build | Update to a current build; explicit `--service auto` no longer prompts |
+| Prompted for service despite `--service auto` | Old version of the client | Update to a current `RemoteAiClient.exe`; explicit `--service auto` no longer prompts |
 
-## 10. Security notes
+## 9. Security notes
 
 - **The private key never leaves your laptop.** Only the `.pub` line
   goes to Vast or onto servers. Never paste the private key into a
