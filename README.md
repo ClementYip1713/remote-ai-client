@@ -15,6 +15,22 @@ First-time setup (key pair, server registration, first run):
 Day-to-day use (options, chatting, thinking display):
 [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 
+## Status
+
+Tested end-to-end from Windows against real servers (Dec 2026):
+
+| Server | Authentication | Service |
+| --- | --- | --- |
+| Vast.ai | Key-pair (default) | Ollama, Colibri, Magnitude |
+| Prepare.sh | `--PwdAuth` | Colibri / Magnitude (mock) |
+| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock) |
+
+All three authentication modes work, including masked passphrase /
+password / token entry, host-key confirmation and pinning, service
+auto-detection, streaming chat with hidden-by-default reasoning, and
+clean disconnect with nothing left listening. Wrong-mode authentication
+fails cleanly with an explanatory error (no silent fallback).
+
 ## Usage
 
 ```
