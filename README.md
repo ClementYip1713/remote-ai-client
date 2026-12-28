@@ -33,6 +33,14 @@ fails cleanly with an explanatory error (no silent fallback).
 
 ## Usage
 
+For help, type:
+
+```
+RemoteAiClient.exe --help
+```
+
+To connect:
+
 ```
 RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345
 ```
