@@ -31,6 +31,17 @@ auto-detection, streaming chat with hidden-by-default reasoning, and
 clean disconnect with nothing left listening. Wrong-mode authentication
 fails cleanly with an explanatory error (no silent fallback).
 
+## Download
+
+Prebuilt Windows executable on the
+[Releases page](https://github.com/ClementYip1713/remote-ai-client/releases):
+`RemoteAiClient-win-x64.zip` contains a single self-contained
+`RemoteAiClient.exe` (no .NET install needed). The executable is not
+code-signed, so Windows SmartScreen may warn on first run
+("Windows protected your PC") — choose **More info → Run anyway** if
+you trust the download; each release lists the zip's SHA-256 so you
+can verify it.
+
 ## Usage
 
 For help, type:
@@ -120,3 +131,7 @@ dotnet publish src/RemoteAiClient_dotnet -c Release -r win-x64 --self-contained 
 - Deterministic cleanup via `Dispose`: forwarded port and SSH connection
   close with the program.
 - API ports are never exposed publicly; everything rides the SSH tunnel.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
