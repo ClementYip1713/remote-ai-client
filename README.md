@@ -2,6 +2,21 @@
 
 Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama.cpp / Colibri / Magnitude).
 
+```
+┌────────────────┐      SSH tunnel (encrypted)      ┌──────────────────────────────┐
+│  Your laptop   │ ───────────────────────────────▶ │  Remote server               │
+│                │      random local port           │                              │
+│  RemoteAi-     │                                  │  LLM  (e.g. Qwen3.6)         │
+│  Client.exe    │ ◀──────── chat replies ────────  │  (only listens on 127.0.0.1) │
+│                │          (streaming)             │  (API never exposed publicly)│
+│  No local AI   │                                  │                              │
+│  involved      │                                  │  Ollama      :11434          │
+└────────────────┘                                  │  llama.cpp   :8080           │
+                                                    │  Colibri     :8000           │
+                                                    │  Magnitude   :10100          │
+                                                    └──────────────────────────────┘
+```
+
 It establishes the SSH connection **and** the AI chat itself, so local vs remote
 can never be mistaken. The remote API is reached only through an SSH local port
 forward on a random free loopback port, owned by this process and torn down when
