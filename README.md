@@ -1,6 +1,6 @@
 # remote-ai-client
 
-Generic SSH-tunneled chat client for remote Ollama / Colibri / Magnitude servers.
+Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / Colibri / Magnitude).
 
 It establishes the SSH connection **and** the AI chat itself, so local vs remote
 can never be mistaken. The remote API is reached only through an SSH local port
