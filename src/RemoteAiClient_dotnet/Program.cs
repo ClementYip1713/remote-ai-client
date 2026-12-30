@@ -235,7 +235,7 @@ internal static class Program
         {
             Console.Error.WriteLine(
                 "No supported service answered on the server " +
-                "(tried ollama:11434, colibri:8000, llamacpp:8080, magnitude:10100). " +
+                "(tried ollama:11434, llamacpp:8080, colibri:8000, magnitude:10100). " +
                 "Is the AI server running there? Use --service/--remote-port to override.");
             return 1;
         }

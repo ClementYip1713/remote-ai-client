@@ -14,7 +14,7 @@ public static class Services
     public static readonly ServiceProfile LlamaCpp = new("llamacpp", 8080, "/v1", false);
     public static readonly ServiceProfile Magnitude = new("magnitude", 10100, "/inference/v1", true);
 
-    public static readonly IReadOnlyList<ServiceProfile> All = new[] { Ollama, Colibri, LlamaCpp, Magnitude };
+    public static readonly IReadOnlyList<ServiceProfile> All = new[] { Ollama, LlamaCpp, Colibri, Magnitude };
 
     public static ServiceProfile? Find(string name) =>
         All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)
