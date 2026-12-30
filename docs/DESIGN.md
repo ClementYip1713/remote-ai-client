@@ -27,6 +27,8 @@ never be mistaken. Connects straight to an AI chat prompt.
 ## Generic via OpenAI-compatible API (all three speak it)
 - Ollama:    remote 11434, /v1, no key
 - Colibri:   remote 8000,  /v1, no key (model id e.g. qwen3.6-colibri)
+- llama.cpp: remote 8080, /v1, no key (added Dec 29, 2026 after a real
+  llama-server test on InstaBox CPU)
 - Magnitude: remote 10100, /inference/v1, API key required (optional input)
 Common: GET /v1/models, POST /v1/chat/completions, streaming.
 Per-service adapter: remote port/path defaults (overridable), auth, reasoning-token

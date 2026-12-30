@@ -27,7 +27,7 @@ this program exists to avoid).
    shown for you to confirm — take as long as you need — then
    remembered; a later **changed** key is refused outright.
 2. **Tunnel.** It opens an SSH tunnel on a random free local port to
-   the AI service on the server (Ollama 11434, Colibri 8000, Magnitude
+   the AI service on the server (Ollama 11434, Colibri 8000, llama.cpp 8080, Magnitude
    10100). The service is auto-detected by probing those ports, or
    pinned with `--service`. The API is reached only through the
    tunnel; it is never exposed publicly.
@@ -114,7 +114,7 @@ Service:
 
 | Option | Meaning |
 |---|---|
-| `--service <name>` | `ollama` \| `colibri` \| `magnitude` \| `auto` (default auto-detect) |
+| `--service <name>` | `ollama` \| `colibri` \| `llamacpp` \| `magnitude` \| `auto` (default auto-detect) |
 | `--remote-port <port>` | Override the service's remote API port |
 | `--base-path <path>` | Override the API base path (default `/v1`, Magnitude `/inference/v1`) |
 | `--model <id>` | Model id (default: pick from the server's list) |
@@ -225,9 +225,10 @@ tunnel, in this order, skipping ports where nothing answers:
 |---|---|---|---|---|
 | 1 | Ollama | 11434 | `/v1` | none |
 | 2 | Colibri | 8000 | `/v1` | none |
-| 3 | Magnitude | 10100 | `/inference/v1` | prompted (masked) when the server replies `401` |
+| 3 | llama.cpp | 8080 | `/v1` | none |
+| 4 | Magnitude | 10100 | `/inference/v1` | prompted (masked) when the server replies `401` |
 
-Pinning with `--service ollama|colibri|magnitude` skips probing the
+Pinning with `--service ollama|colibri|llamacpp|magnitude` skips probing the
 other ports. If your service listens on a different port or path, use
 `--remote-port` and `--base-path` instead of reconfiguring the server.
 
@@ -309,7 +310,7 @@ service, server, and model detail lives in the header.
 | `SSH authentication failed: password rejected` | Wrong username/password with `--PwdAuth`, or the server does not allow password authentication | Check the credentials; if the server is key-only (e.g. Vast), drop `--PwdAuth` and use `--key` |
 | `SSH authentication failed: token rejected` | Wrong/expired/revoked token with `--TokenAsUsernameAuth`, or the server is not a token gateway | Get a fresh token from the provider; confirm the server really uses token-as-username authentication |
 | `SSH tunnel is down; cannot send` | The SSH connection dropped (server restart, network loss, instance destroyed) | Reconnect; if it recurs while idle on an old client version, update the client (current versions send 5-second SSH keepalives) |
-| Auto-detect finds no service | AI service not running on the server, or on a different port | Confirm the service is up on the server (11434 / 8000 / 10100), or pin `--service` with `--remote-port` |
+| Auto-detect finds no service | AI service not running on the server, or on a different port | Confirm the service is up on the server (11434 / 8000 / 8080 / 10100), or pin `--service` with `--remote-port` |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt, wrong IP/port, or man-in-the-middle | Verify out of band first; only if legitimate, delete the known-hosts entry and reconnect (see above) |
 | Magnitude keeps asking for the API key / `401` | Wrong API key | Enter the key the Magnitude server generated, at the masked prompt |
 

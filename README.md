@@ -23,7 +23,7 @@ Tested end-to-end from Windows against real servers (Dec 2026):
 | --- | --- | --- |
 | Vast.ai | Key-pair (default) | Ollama, Colibri, Magnitude |
 | Prepare.sh | `--PwdAuth` | Colibri / Magnitude (mock) |
-| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock) |
+| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock), llama.cpp (real, CPU) |
 
 All three authentication modes work, including masked passphrase /
 password / token entry, host-key confirmation and pinning, service
@@ -76,8 +76,8 @@ its host-key fingerprint is shown for confirmation and remembered in
 outright (delete the entry deliberately if the server was rebuilt).
 
 Service is auto-detected by probing the known remote ports
-(Ollama 11434, Colibri 8000, Magnitude 10100), or pinned with
-`--service ollama|colibri|magnitude`. `--remote-port` and `--base-path`
+(Ollama 11434, Colibri 8000, llama.cpp 8080, Magnitude 10100), or pinned with
+`--service ollama|colibri|llamacpp|magnitude`. `--remote-port` and `--base-path`
 override the defaults. Magnitude's API key is prompted (masked) when the
 server asks for one. If the server lists several models you pick one;
 a single model is used automatically (`--model <id>` to pin).

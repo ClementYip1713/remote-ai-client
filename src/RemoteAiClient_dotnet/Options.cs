@@ -40,7 +40,7 @@ public sealed class Options
                  shown for you to confirm — take as long as you need — then
                  remembered; a later CHANGED key is refused outright.
               2. Opens an SSH tunnel on a random free local port to the AI
-                 service on the server (Ollama 11434, Colibri 8000,
+                 service on the server (Ollama 11434, Colibri 8000, llama.cpp 8080,
                  Magnitude 10100). The service is auto-detected by probing
                  those ports, or pinned with --service. The API is reached
                  only through the tunnel; it is never exposed publicly.
@@ -100,7 +100,7 @@ public sealed class Options
                                     ever entered at the masked prompt.
 
             Service:
-              --service <name>      ollama | colibri | magnitude | auto (default auto-detect)
+              --service <name>      ollama | colibri | llamacpp | magnitude | auto (default auto-detect)
               --remote-port <port>  Override the service's remote API port
               --base-path <path>    Override the API base path (default /v1, magnitude /inference/v1)
               --model <id>          Model id (default: pick from the server's list)
@@ -242,7 +242,7 @@ public sealed class Options
         if (!ServiceSet && Service is null && RemotePort is null)
         {
             var choice = ConsoleInput.Prompt(
-                "Service (ollama / colibri / magnitude / auto)", "auto");
+                "Service (ollama / colibri / llamacpp / magnitude / auto)", "auto");
             if (!string.Equals(choice, "auto", StringComparison.OrdinalIgnoreCase))
             {
                 if (Services.Find(choice) is null)

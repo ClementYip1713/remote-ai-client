@@ -11,10 +11,13 @@ public static class Services
 {
     public static readonly ServiceProfile Ollama = new("ollama", 11434, "/v1", false);
     public static readonly ServiceProfile Colibri = new("colibri", 8000, "/v1", false);
+    public static readonly ServiceProfile LlamaCpp = new("llamacpp", 8080, "/v1", false);
     public static readonly ServiceProfile Magnitude = new("magnitude", 10100, "/inference/v1", true);
 
-    public static readonly IReadOnlyList<ServiceProfile> All = new[] { Ollama, Colibri, Magnitude };
+    public static readonly IReadOnlyList<ServiceProfile> All = new[] { Ollama, Colibri, LlamaCpp, Magnitude };
 
     public static ServiceProfile? Find(string name) =>
-        All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+        All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)
+            || (s.Name == "llamacpp" && (string.Equals(name, "llama.cpp", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, "llama-cpp", StringComparison.OrdinalIgnoreCase))));
 }
