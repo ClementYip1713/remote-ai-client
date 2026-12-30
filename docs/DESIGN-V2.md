@@ -61,6 +61,12 @@ enough for file contents (64k+ recommended by agent harnesses).
 - Shell command tool behind per-command approval.
 - Context trimming/summarization for long sessions.
 - Session persistence.
+- Internet access tools (fetch a URL, web search) executed by the
+  harness on the laptop, behind approval — the remote LLM itself has
+  no internet route through the SSH tunnel; the harness would fetch
+  and return page text as a tool result. Needs its own safety design
+  (which sites, download size caps, untrusted page content treated as
+  data, never as instructions).
 
 Safety philosophy carries over from v1: never mistaken (banner shows
 remote server, model, and workdir), never silent (every tool call
