@@ -38,7 +38,7 @@ Tested end-to-end from Windows against real servers (Dec 2026):
 | --- | --- | --- |
 | Vast.ai | Key-pair (default) | Ollama, Colibri, Magnitude |
 | Prepare.sh | `--PwdAuth` | Colibri / Magnitude (mock) |
-| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock), llama.cpp (real, CPU) |
+| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock), llama.cpp (real LLM, no GPU) |
 
 All three authentication modes work, including masked passphrase /
 password / token entry, host-key confirmation and pinning, service
