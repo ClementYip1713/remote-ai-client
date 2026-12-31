@@ -162,8 +162,12 @@ public sealed class ChatApi : IDisposable
         private void Emit(string text)
         {
             if (text.Length == 0) return;
-            // Leading whitespace before a leading <think> is not answer text.
-            if (!_seenAnyContent && !_inThink && string.IsNullOrWhiteSpace(text)) return;
+            // Leading blank lines (e.g. after </think>) are not answer text.
+            if (!_seenAnyContent && !_inThink)
+            {
+                text = text.TrimStart('\r', '\n');
+                if (text.Length == 0) return;
+            }
             _seenAnyContent = true;
             if (_inThink) onReasoning(text); else onAnswer(text);
         }
