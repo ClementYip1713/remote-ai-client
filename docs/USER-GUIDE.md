@@ -59,7 +59,7 @@ username on Vast is `root`):
 .\RemoteAiClient.exe --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service colibri
 ```
 
-Magnitude (API key prompted, masked, when the server asks for one):
+Magnitude (LLM host password prompted, masked, when the server asks for one):
 
 ```
 .\RemoteAiClient.exe --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service magnitude
@@ -118,7 +118,7 @@ Service:
 | `--remote-port <port>` | Override the service's remote API port |
 | `--base-path <path>` | Override the API base path (default `/v1`, Magnitude `/inference/v1`) |
 | `--model <id>` | Model id (default: pick from the server's list) |
-| `--api-key <key>` | API key (Magnitude). Prefer the masked prompt; a key on the command line is visible in process lists |
+| `--llm-host-pwd <pwd>` | LLM host endpoint password (e.g. Magnitude). Prefer the masked prompt; a password on the command line is visible in process lists |
 | `--system <text>` | System prompt for the chat |
 | `--show-thinking` | Show the model's reasoning (dim grey) from the start; default is hidden. `/thinking` toggles it in chat either way |
 
@@ -221,7 +221,7 @@ refused.
 With `auto`, the client probes the known remote ports through the
 tunnel, in this order, skipping ports where nothing answers:
 
-| Order | Service | Remote port | API base path | API key |
+| Order | Service | Remote port | API base path | Host password |
 |---|---|---|---|---|
 | 1 | Ollama | 11434 | `/v1` | none |
 | 2 | llama.cpp | 8080 | `/v1` | none |
@@ -299,7 +299,7 @@ service, server, and model detail lives in the header.
   password, the `--TokenAsUsernameAuth` token, and the Magnitude API
   key are prompted with masked entry and never stored. The SSH password is asked only after host-key
   verification and sent only inside the encrypted connection. Avoid
-  `--api-key` on the command line where the masked prompt will do —
+  `--llm-host-pwd` on the command line where the masked prompt will do —
   command lines are visible in process lists.
 
 ## Common problems
@@ -312,7 +312,7 @@ service, server, and model detail lives in the header.
 | `SSH tunnel is down; cannot send` | The SSH connection dropped (server restart, network loss, instance destroyed) | Reconnect; if it recurs while idle on an old client version, update the client (current versions send 5-second SSH keepalives) |
 | Auto-detect finds no service | AI service not running on the server, or on a different port | Confirm the service is up on the server (11434 / 8080 / 8000 / 10100), or pin `--service` with `--remote-port` |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt, wrong IP/port, or man-in-the-middle | Verify out of band first; only if legitimate, delete the known-hosts entry and reconnect (see above) |
-| Magnitude keeps asking for the API key / `401` | Wrong API key | Enter the key the Magnitude server generated, at the masked prompt |
+| Magnitude keeps asking for the password / `401` | Wrong LLM host password | Enter the password the Magnitude server generated, at the masked prompt |
 
 Full troubleshooting, including key generation and server-side setup,
 is in [SETUP.md](SETUP.md) section 8.

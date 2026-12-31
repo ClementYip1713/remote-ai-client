@@ -299,8 +299,8 @@ internal static class Program
             return null;
         }
 
-        var apiKey = options.ApiKey;
-        var api = new ChatApi(localPort, basePath, apiKey);
+        var hostPwd = options.LlmHostPwd;
+        var api = new ChatApi(localPort, basePath, hostPwd);
         try
         {
             List<string> models;
@@ -308,13 +308,13 @@ internal static class Program
             {
                 models = await api.ListModelsAsync(CancellationToken.None);
             }
-            catch (ChatApi.ApiException ex) when (ex.Status is 401 or 403 && apiKey is null)
+            catch (ChatApi.ApiException ex) when (ex.Status is 401 or 403 && hostPwd is null)
             {
-                // Service is there but wants a key (Magnitude). Ask, then retry once.
-                Console.WriteLine($"{profile.Name} is answering but requires an API key.");
-                apiKey = ConsoleInput.ReadSecret($"API key for {profile.Name}: ");
+                // Service is there but wants an endpoint password. Ask, then retry once.
+                Console.WriteLine($"{profile.Name} is answering but requires an LLM host password.");
+                hostPwd = ConsoleInput.ReadSecret($"LLM host password for {profile.Name}: ");
                 api.Dispose();
-                api = new ChatApi(localPort, basePath, apiKey);
+                api = new ChatApi(localPort, basePath, hostPwd);
                 models = await api.ListModelsAsync(CancellationToken.None);
             }
             Console.WriteLine(

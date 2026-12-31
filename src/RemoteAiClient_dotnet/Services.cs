@@ -5,7 +5,7 @@ public sealed record ServiceProfile(
     string Name,
     int DefaultRemotePort,
     string DefaultBasePath,
-    bool RequiresApiKey);
+    bool MayRequireHostPwd);
 
 public static class Services
 {

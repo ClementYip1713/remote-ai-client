@@ -95,8 +95,8 @@ outright (delete the entry deliberately if the server was rebuilt).
 Service is auto-detected by probing the known remote ports
 (Ollama 11434, llama.cpp 8080, Colibri 8000, Magnitude 10100), or pinned with
 `--service ollama|llamacpp|colibri|magnitude`. `--remote-port` and `--base-path`
-override the defaults. Magnitude's API key is prompted (masked) when the
-server asks for one. If the server lists several models you pick one;
+override the defaults. If the LLM host endpoint requires a password (e.g. Magnitude),
+it is prompted (masked) when the server asks for one. If the server lists several models you pick one;
 a single model is used automatically (`--model <id>` to pin).
 
 A header banner shows the service, server, and full model id once; the

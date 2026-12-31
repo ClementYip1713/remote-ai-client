@@ -12,7 +12,7 @@ public sealed class ChatApi : IDisposable
     private readonly HttpClient _http;
     private readonly string _basePath; // e.g. /v1 or /inference/v1, no trailing slash
 
-    public ChatApi(int localTunnelPort, string basePath, string? apiKey)
+    public ChatApi(int localTunnelPort, string basePath, string? hostPwd)
     {
         _basePath = "/" + basePath.Trim('/');
         _http = new HttpClient
@@ -20,8 +20,8 @@ public sealed class ChatApi : IDisposable
             BaseAddress = new Uri($"http://127.0.0.1:{localTunnelPort}"),
             Timeout = Timeout.InfiniteTimeSpan, // streaming replies can be slow; per-call CTS instead
         };
-        if (!string.IsNullOrEmpty(apiKey))
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        if (!string.IsNullOrEmpty(hostPwd))
+            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", hostPwd);
     }
 
     public sealed class ApiException(string message, int? status = null) : Exception(message)

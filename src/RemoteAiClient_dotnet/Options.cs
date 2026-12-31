@@ -13,7 +13,7 @@ public sealed class Options
     public int? RemotePort;          // override service default
     public string? BasePath;         // override service default
     public string? Model;
-    public string? ApiKey;
+    public string? LlmHostPwd;
     public string? SystemPrompt;
     public bool AcceptNewHostKey;
     public string? KnownHostsPath;
@@ -64,7 +64,7 @@ public sealed class Options
                 RemoteAiClient
               Vast.ai instance running Colibri:
                 RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service colibri
-              Magnitude (API key prompted, masked):
+              Magnitude (LLM host password prompted, masked):
                 RemoteAiClient --key C:\Users\you\.ssh\id_ed25519_vast_ai --host 203.0.113.10 --ssh-port 1345 --service magnitude
               Connectivity check only:
                 RemoteAiClient --host 203.0.113.10 --ssh-port 1345 --list-models
@@ -104,8 +104,9 @@ public sealed class Options
               --remote-port <port>  Override the service's remote API port
               --base-path <path>    Override the API base path (default /v1, magnitude /inference/v1)
               --model <id>          Model id (default: pick from the server's list)
-              --api-key <key>       API key (Magnitude). Prefer the masked prompt;
-                                    a key on the command line is visible in process lists.
+              --llm-host-pwd <pwd>  LLM host endpoint password (e.g. Magnitude).
+                                    Prefer the masked prompt; a password on the
+                                    command line is visible in process lists.
               --system <text>       System prompt for the chat
               --show-thinking       Show the model's reasoning (dim grey) from the
                                     start; default is hidden. /thinking toggles
@@ -156,12 +157,12 @@ public sealed class Options
                     o.Service = string.Equals(s, "auto", StringComparison.OrdinalIgnoreCase) ? null : s;
                     if (o.Service is not null && Services.Find(o.Service) is null)
                         throw new ArgumentException(
-                            $"Unknown service '{s}'. Use ollama, colibri, magnitude or auto.");
+                            $"Unknown service '{s}'. Use ollama, llamacpp, colibri, magnitude or auto.");
                     break;
                 case "--remote-port": o.RemotePort = NextPort("--remote-port"); break;
                 case "--base-path": o.BasePath = Next("--base-path"); break;
                 case "--model": o.Model = Next("--model"); break;
-                case "--api-key": o.ApiKey = Next("--api-key"); break;
+                case "--llm-host-pwd": o.LlmHostPwd = Next("--llm-host-pwd"); break;
                 case "--system": o.SystemPrompt = Next("--system"); break;
                 case "--accept-new-host-key": o.AcceptNewHostKey = true; break;
                 case "--known-hosts": o.KnownHostsPath = Next("--known-hosts"); break;
