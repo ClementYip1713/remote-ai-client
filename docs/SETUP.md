@@ -217,11 +217,23 @@ Supported services and their default remote ports:
 |---|---|---|---|
 | Ollama | 11434 | `/v1` | none |
 | llama.cpp | 8080 | `/v1` | none |
-| vLLM | 8000 | `/v1` | prompted if the server was started with `--api-key` |
+| vLLM | 8000 | `/v1` | prompted if the server was started with `--api-key` (server-side name for the LLM host password) |
 | Colibri | 8000 | `/v1` | none |
 | Magnitude | 10100 | `/inference/v1` | required |
 
-Rules that apply to all three:
+**Terminology — same password, two names.** Some servers protect
+their API with a password. On the server side that password is
+configured with the server's own flag, which we cannot change —
+vLLM calls it `--api-key` (`vllm serve --api-key <value>`), and
+Magnitude generates an endpoint password. On the client side, this
+client calls the same value the **LLM host password**: it prompts
+for it (masked) when the server answers `401`, or you pass it with
+`--llm-host-pwd`. It is not a provider API key (like an OpenAI key);
+it is a password you set on your own server. So: set `--api-key` on
+the server, give the same value to `--llm-host-pwd` (or the masked
+prompt) on the client.
+
+Rules that apply to all:
 
 - **Bind to localhost only** (`127.0.0.1`). These APIs are
   unauthenticated (Magnitude's key aside) — never expose the port

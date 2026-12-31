@@ -118,7 +118,7 @@ Service:
 | `--remote-port <port>` | Override the service's remote API port |
 | `--base-path <path>` | Override the API base path (default `/v1`, Magnitude `/inference/v1`) |
 | `--model <id>` | Model id (default: pick from the server's list) |
-| `--llm-host-pwd <pwd>` | LLM host endpoint password (e.g. Magnitude). Prefer the masked prompt; a password on the command line is visible in process lists |
+| `--llm-host-pwd <pwd>` | LLM host endpoint password (e.g. Magnitude; on a vLLM server this same value is set with `--api-key`). Prefer the masked prompt; a password on the command line is visible in process lists |
 | `--system <text>` | System prompt for the chat |
 | `--show-thinking` | Show the model's reasoning (dim grey) from the start; default is hidden. `/thinking` toggles it in chat either way |
 
