@@ -9,13 +9,15 @@ Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama
 │  Your laptop   │ ───────────────────────────────▶ │  Remote server               │
 │                │      random local port           │                              │
 │  RemoteAi-     │                                  │  LLM  (e.g. Qwen3.6)         │
-│  Client.exe    │ ◀──────── chat replies ────────  │  (only listens on 127.0.0.1) │
-│                │          (streaming)             │  (API never exposed publicly)│
-│  No local AI   │                                  │                              │
-│  involved      │                                  │  Ollama      :11434          │
-└────────────────┘                                  │  llama.cpp   :8080           │
-                                                    │  vLLM/Colibri:8000           │
+│  Client.exe    │ ◀──────── chat replies ────────  │                              │
+│                │          (streaming)             │  Ollama      :11434          │
+│  No local AI   │                                  │  llama.cpp   :8080           │
+│  involved      │                                  │  vLLM        :8000           │
+└────────────────┘                                  │  Colibri     :8000           │
                                                     │  Magnitude   :10100          │
+                                                    │                              │
+                                                    │  (only listens on 127.0.0.1) │
+                                                    │  (API never exposed publicly)│
                                                     └──────────────────────────────┘
 ```
 
