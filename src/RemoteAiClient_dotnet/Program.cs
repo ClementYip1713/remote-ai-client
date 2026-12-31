@@ -16,6 +16,9 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
+        // Model replies contain emoji/Unicode; default Windows console code
+        // page renders them as ??. UTF-8 output fixes it in Windows Terminal.
+        try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { /* redirected */ }
         Options options;
         try { options = Options.Parse(args); }
         catch (ArgumentException ex) { Console.Error.WriteLine(ex.Message); return 2; }
