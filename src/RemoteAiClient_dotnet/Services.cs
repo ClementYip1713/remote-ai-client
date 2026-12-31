@@ -36,11 +36,16 @@ public static class Services
             if (root.TryGetProperty("data", out var data) && data.ValueKind == System.Text.Json.JsonValueKind.Array)
                 foreach (var item in data.EnumerateArray())
                 {
-                    if (item.TryGetProperty("owned_by", out var owner)
-                        && string.Equals(owner.GetString(), "vllm", StringComparison.OrdinalIgnoreCase))
-                        return Vllm;
-                    if (item.TryGetProperty("max_model_len", out _))
-                        return Vllm;
+                    // owned_by names the server directly (vllm, colibri).
+                    // Note max_model_len is NOT a vLLM fingerprint: Colibri
+                    // sends it too (verified Dec 30, 2026 regression).
+                    if (item.TryGetProperty("owned_by", out var owner))
+                    {
+                        if (string.Equals(owner.GetString(), "vllm", StringComparison.OrdinalIgnoreCase))
+                            return Vllm;
+                        if (string.Equals(owner.GetString(), "colibri", StringComparison.OrdinalIgnoreCase))
+                            return Colibri;
+                    }
                 }
             // llama.cpp adds an Ollama-style models[] array beside data[].
             if (root.TryGetProperty("models", out var models)
