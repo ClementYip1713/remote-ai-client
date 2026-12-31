@@ -1,5 +1,7 @@
 # remote-ai-client
 
+Want to self-host your LLM, but would like it to be on a different (or remote) server?
+
 Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama.cpp / Colibri / Magnitude).
 
 ```
