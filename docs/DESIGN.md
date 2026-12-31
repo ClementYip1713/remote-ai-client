@@ -22,13 +22,17 @@ never be mistaken. Connects straight to an AI chat prompt.
    (masked token prompt, `--user` refused; e.g. InstaBox)
 2. Server IP address / host
 3. Server SSH port (+ SSH username where applicable)
-4. Service: Ollama / Colibri / Magnitude — or auto-detect by probing known ports
+4. Service: Ollama / llama.cpp / Colibri / vLLM / Magnitude — or auto-detect by probing known ports
 
 ## Generic via OpenAI-compatible API (all three speak it)
 - Ollama:    remote 11434, /v1, no key
 - Colibri:   remote 8000,  /v1, no key (model id e.g. qwen3.6-colibri)
 - llama.cpp: remote 8080, /v1, no key (added Dec 29, 2026 after a real
   llama-server test on InstaBox CPU)
+- vLLM:      remote 8000,  /v1, LLM host password if started with --api-key
+  (added Dec 30, 2026 after a real CPU test on InstaBox, Qwen3-0.6B;
+  shares port 8000 with Colibri — auto-detect fingerprints the /models
+  response: vLLM entries carry owned_by="vllm" and max_model_len)
 - Magnitude: remote 10100, /inference/v1, LLM host password may be required (optional input)
 Common: GET /v1/models, POST /v1/chat/completions, streaming.
 Per-service adapter: remote port/path defaults (overridable), auth, reasoning-token

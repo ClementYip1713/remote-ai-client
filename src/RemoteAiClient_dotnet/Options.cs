@@ -25,7 +25,8 @@ public sealed class Options
     public static void PrintHelp()
     {
         Console.WriteLine("""
-            RemoteAiClient — SSH-tunneled chat client for remote Ollama / Colibri / Magnitude
+            RemoteAiClient — SSH-tunneled chat client for remote Ollama / llama.cpp /
+            Colibri / vLLM / Magnitude
 
             How it runs:
               1. Connects to your server by SSH. By default it uses your
@@ -40,7 +41,7 @@ public sealed class Options
                  shown for you to confirm — take as long as you need — then
                  remembered; a later CHANGED key is refused outright.
               2. Opens an SSH tunnel on a random free local port to the AI
-                 service on the server (Ollama 11434, llama.cpp 8080, Colibri 8000,
+                 service on the server (Ollama 11434, llama.cpp 8080, Colibri/vLLM 8000,
                  Magnitude 10100). The service is auto-detected by probing
                  those ports, or pinned with --service. The API is reached
                  only through the tunnel; it is never exposed publicly.
@@ -100,7 +101,7 @@ public sealed class Options
                                     ever entered at the masked prompt.
 
             Service:
-              --service <name>      ollama | llamacpp | colibri | magnitude | auto (default auto-detect)
+              --service <name>      ollama | llamacpp | colibri | vllm | magnitude | auto (default auto-detect)
               --remote-port <port>  Override the service's remote API port
               --base-path <path>    Override the API base path (default /v1, magnitude /inference/v1)
               --model <id>          Model id (default: pick from the server's list)
@@ -157,7 +158,7 @@ public sealed class Options
                     o.Service = string.Equals(s, "auto", StringComparison.OrdinalIgnoreCase) ? null : s;
                     if (o.Service is not null && Services.Find(o.Service) is null)
                         throw new ArgumentException(
-                            $"Unknown service '{s}'. Use ollama, llamacpp, colibri, magnitude or auto.");
+                            $"Unknown service '{s}'. Use ollama, llamacpp, colibri, vllm, magnitude or auto.");
                     break;
                 case "--remote-port": o.RemotePort = NextPort("--remote-port"); break;
                 case "--base-path": o.BasePath = Next("--base-path"); break;

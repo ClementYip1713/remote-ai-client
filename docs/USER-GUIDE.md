@@ -11,7 +11,7 @@ task, covered in the README.
 ## What it does
 
 RemoteAiClient is an SSH-tunneled chat client for remote Ollama /
-Colibri / Magnitude servers. It establishes the SSH connection **and**
+Colibri / vLLM / Magnitude servers. It establishes the SSH connection **and**
 the AI chat itself, so local vs remote can never be mistaken. It never
 starts a local AI server and never invokes `ollama.exe` (the Windows
 Ollama CLI auto-launches a local server when nothing answers — the trap
@@ -27,8 +27,8 @@ this program exists to avoid).
    shown for you to confirm — take as long as you need — then
    remembered; a later **changed** key is refused outright.
 2. **Tunnel.** It opens an SSH tunnel on a random free local port to
-   the AI service on the server (Ollama 11434, llama.cpp 8080, Colibri 8000, Magnitude
-   10100). The service is auto-detected by probing those ports, or
+   the AI service on the server (Ollama 11434, llama.cpp 8080, Colibri/vLLM 8000,
+   Magnitude 10100). The service is auto-detected by probing those ports, or
    pinned with `--service`. The API is reached only through the
    tunnel; it is never exposed publicly.
 3. **Model and chat.** It lists the server's models (you pick if there
@@ -225,7 +225,7 @@ tunnel, in this order, skipping ports where nothing answers:
 |---|---|---|---|---|
 | 1 | Ollama | 11434 | `/v1` | none |
 | 2 | llama.cpp | 8080 | `/v1` | none |
-| 3 | Colibri | 8000 | `/v1` | none |
+| 3 | Colibri / vLLM | 8000 | `/v1` | vLLM: prompted if started with `--api-key` |
 | 4 | Magnitude | 10100 | `/inference/v1` | prompted (masked) when the server replies `401` |
 
 Pinning with `--service ollama|llamacpp|colibri|magnitude` skips probing the

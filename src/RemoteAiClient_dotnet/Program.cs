@@ -219,23 +219,30 @@ internal static class Program
 
     private static async Task<int> RunSessionAsync(SshClient ssh, Options options)
     {
+        // Auto-detect probes each distinct port+base-path once; services
+        // sharing a port (colibri/vllm on 8000) are told apart afterwards
+        // by fingerprinting the /models response.
         var candidates = options.Service is not null
             ? new[] { Services.Find(options.Service)! }
-            : Services.All;
+            : Services.All
+                .GroupBy(p => (options.RemotePort ?? p.DefaultRemotePort,
+                               options.BasePath ?? p.DefaultBasePath))
+                .Select(g => g.First())
+                .ToArray();
 
         Session? session = null;
         foreach (var profile in candidates)
         {
             session = await TryServiceAsync(ssh, options, profile);
             if (session is not null) break;
-            if (candidates.Count == 1) return 1; // explicit service failed; error already printed
+            if (candidates.Length == 1) return 1; // explicit service failed; error already printed
             Console.WriteLine($"  ... no {profile.Name} answering, trying next service.");
         }
         if (session is null)
         {
             Console.Error.WriteLine(
                 "No supported service answered on the server " +
-                "(tried ollama:11434, llamacpp:8080, colibri:8000, magnitude:10100). " +
+                "(tried ollama:11434, llamacpp:8080, colibri/vllm:8000, magnitude:10100). " +
                 "Is the AI server running there? Use --service/--remote-port to override.");
             return 1;
         }
@@ -304,9 +311,10 @@ internal static class Program
         try
         {
             List<string> models;
+            string rawModels;
             try
             {
-                models = await api.ListModelsAsync(CancellationToken.None);
+                (models, rawModels) = await api.ListModelsAsync(CancellationToken.None);
             }
             catch (ChatApi.ApiException ex) when (ex.Status is 401 or 403 && hostPwd is null)
             {
@@ -315,12 +323,14 @@ internal static class Program
                 hostPwd = ConsoleInput.ReadSecret($"LLM host password for {profile.Name}: ");
                 api.Dispose();
                 api = new ChatApi(localPort, basePath, hostPwd);
-                models = await api.ListModelsAsync(CancellationToken.None);
+                (models, rawModels) = await api.ListModelsAsync(CancellationToken.None);
             }
+            // Identity from response shape, not from the probed port.
+            var identified = Services.Identify(rawModels, basePath) ?? profile;
             Console.WriteLine(
-                $"Found {profile.Name} on remote port {remotePort} " +
+                $"Found {identified.Name} on remote port {remotePort} " +
                 $"({models.Count} model(s)) via local tunnel port {localPort}.");
-            return new Session(profile, tunnel, api, models);
+            return new Session(identified, tunnel, api, models);
         }
         catch (Exception ex)
         {

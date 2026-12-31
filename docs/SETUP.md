@@ -218,6 +218,7 @@ Supported services and their default remote ports:
 | Ollama | 11434 | `/v1` | none |
 | llama.cpp | 8080 | `/v1` | none |
 | Colibri | 8000 | `/v1` | none |
+| vLLM | 8000 | `/v1` | prompted if the server was started with `--api-key` |
 | Magnitude | 10100 | `/inference/v1` | required |
 
 Rules that apply to all three:
@@ -305,7 +306,8 @@ Then, in order:
    Later connections to the same server verify silently
    (`Host key verified for ...`) with no prompt.
 4. **Service detection:** with `auto`, the client probes Ollama
-   (11434), then llama.cpp (8080), then Colibri (8000), then Magnitude (10100) through the
+   (11434), then llama.cpp (8080), then port 8000 (Colibri or vLLM, told apart
+   by fingerprinting the `/models` response), then Magnitude (10100) through the
    tunnel, skipping ports where nothing answers. For Magnitude it
    prompts for the LLM host password (masked) when the server replies `401`.
 5. **Model picker:** if the server lists several models you choose one;
@@ -375,7 +377,7 @@ a *new* server; a changed key is still refused.
 | `SSH authentication failed: token rejected` | Wrong/expired/revoked token with `--TokenAsUsernameAuth`, or the server is not a token gateway | Get a fresh token from the provider; confirm the server really uses token-as-username authentication |
 | `!!! HOST KEY MISMATCH !!!` | Server rebuilt (new host key), wrong IP/port reaching a different machine, or a man-in-the-middle | Verify out of band first (Vast instance page / `ssh-keygen -lf` on the server). Only if legitimate, delete the entry from `~/.remote-ai-client/known_hosts.json` and reconnect to re-confirm |
 | SSH connection times out (~30 s) | Wrong IP or SSH port, instance not finished starting, or firewall | Recheck IP and mapped SSH port from the provider page; wait for the instance to report running. Note: the host-key confirmation prompt itself has **no** timeout — a timeout means the network connection, not your reading speed |
-| Auto-detect finds no service (`... no ollama answering` for all four) | AI service not running on the server, bound to a different port, or crashed | On the server, confirm the service is up and listening on localhost (11434 / 8080 / 8000 / 10100); or pin it with `--service` plus `--remote-port` if it uses another port |
+| Auto-detect finds no service (`... no ollama answering` for all) | AI service not running on the server, bound to a different port, or crashed | On the server, confirm the service is up and listening on localhost (11434 / 8080 / 8000 / 10100); or pin it with `--service` plus `--remote-port` if it uses another port |
 | Magnitude: repeated `401` / password prompt | Wrong LLM host password | Enter the password the Magnitude server generated; prefer the masked prompt over `--llm-host-pwd` on the command line (visible in process lists) |
 | Chat works but is extremely slow | Two AI engines running at once, one pushed to CPU; or a model too big for the GPU | Stop the other service — one engine owns the GPU at a time (section 5) |
 | Prompted for service despite `--service auto` | Old version of the client | Update to a current `RemoteAiClient.exe`; explicit `--service auto` no longer prompts |

@@ -31,7 +31,7 @@ public sealed class ChatApi : IDisposable
 
     /// <summary>Returns model ids. Throws ApiException (Status 401/403 = service is
     /// there but wants a key) or HttpRequestException (nothing answering).</summary>
-    public async Task<List<string>> ListModelsAsync(CancellationToken ct)
+    public async Task<(List<string> Models, string RawJson)> ListModelsAsync(CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
@@ -47,7 +47,7 @@ public sealed class ChatApi : IDisposable
             foreach (var item in data.EnumerateArray())
                 if (item.TryGetProperty("id", out var id) && id.GetString() is { } s)
                     models.Add(s);
-        return models;
+        return (models, body);
     }
 
     /// <summary>Streams one chat completion, invoking callbacks as tokens arrive.

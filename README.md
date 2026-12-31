@@ -2,7 +2,7 @@
 
 Want to self-host your LLM, but would like it to be on a different (or remote) server?
 
-Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama.cpp / Colibri / Magnitude).
+Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama.cpp / Colibri / vLLM / Magnitude).
 
 ```
 ┌────────────────┐      SSH tunnel (encrypted)      ┌──────────────────────────────┐
@@ -14,7 +14,7 @@ Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama
 │  No local AI   │                                  │                              │
 │  involved      │                                  │  Ollama      :11434          │
 └────────────────┘                                  │  llama.cpp   :8080           │
-                                                    │  Colibri     :8000           │
+                                                    │  Colibri/vLLM:8000           │
                                                     │  Magnitude   :10100          │
                                                     └──────────────────────────────┘
 ```
@@ -40,7 +40,7 @@ Tested end-to-end from Windows against real servers (Dec 2026):
 | --- | --- | --- |
 | Vast.ai | Key-pair (default) | Ollama, Colibri, Magnitude |
 | Prepare.sh | `--PwdAuth` | Colibri / Magnitude (mock) |
-| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock), llama.cpp (real LLM, no GPU) |
+| InstaBox | `--TokenAsUsernameAuth` | Colibri / Magnitude (mock), llama.cpp and vLLM (real LLM, no GPU) |
 
 All three authentication modes work, including masked passphrase /
 password / token entry, host-key confirmation and pinning, service
@@ -93,8 +93,10 @@ its host-key fingerprint is shown for confirmation and remembered in
 outright (delete the entry deliberately if the server was rebuilt).
 
 Service is auto-detected by probing the known remote ports
-(Ollama 11434, llama.cpp 8080, Colibri 8000, Magnitude 10100), or pinned with
-`--service ollama|llamacpp|colibri|magnitude`. `--remote-port` and `--base-path`
+(Ollama 11434, llama.cpp 8080, Colibri/vLLM 8000, Magnitude 10100), or pinned with
+`--service ollama|llamacpp|colibri|vllm|magnitude`. Services sharing a port
+(Colibri and vLLM both default to 8000) are told apart by fingerprinting the
+`/models` response, not by port. `--remote-port` and `--base-path`
 override the defaults. If the LLM host endpoint requires a password (e.g. Magnitude),
 it is prompted (masked) when the server asks for one. If the server lists several models you pick one;
 a single model is used automatically (`--model <id>` to pin).
