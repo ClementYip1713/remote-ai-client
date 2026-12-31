@@ -165,7 +165,7 @@ public sealed class ChatApi : IDisposable
             // Leading blank lines (e.g. after </think>) are not answer text.
             if (!_seenAnyContent && !_inThink)
             {
-                text = text.TrimStart('\r', '\n');
+                text = text.TrimStart();
                 if (text.Length == 0) return;
             }
             _seenAnyContent = true;
