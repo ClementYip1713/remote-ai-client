@@ -22,7 +22,7 @@ never be mistaken. Connects straight to an AI chat prompt.
    (masked token prompt, `--user` refused; e.g. InstaBox)
 2. Server IP address / host
 3. Server SSH port (+ SSH username where applicable)
-4. Service: Ollama / llama.cpp / Colibri / vLLM / Magnitude — or auto-detect by probing known ports
+4. Service: Ollama / llama.cpp / vLLM / Colibri / Magnitude — or auto-detect by probing known ports
 
 ## Generic via OpenAI-compatible API (all three speak it)
 - Ollama:    remote 11434, /v1, no key

@@ -20,7 +20,7 @@ public static class Services
     // (colibri and vllm both default to 8000) are told apart by shape,
     // and a service on a non-default port is still named correctly.
     public static readonly IReadOnlyList<ServiceProfile> All =
-        new[] { Ollama, LlamaCpp, Colibri, Vllm, Magnitude };
+        new[] { Ollama, LlamaCpp, Vllm, Colibri, Magnitude };
 
     /// <summary>Identify which service answered from its /models payload,
     /// regardless of the port it was probed on. Returns null when the shape

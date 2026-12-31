@@ -217,8 +217,8 @@ Supported services and their default remote ports:
 |---|---|---|---|
 | Ollama | 11434 | `/v1` | none |
 | llama.cpp | 8080 | `/v1` | none |
-| Colibri | 8000 | `/v1` | none |
 | vLLM | 8000 | `/v1` | prompted if the server was started with `--api-key` |
+| Colibri | 8000 | `/v1` | none |
 | Magnitude | 10100 | `/inference/v1` | required |
 
 Rules that apply to all three:
@@ -306,7 +306,7 @@ Then, in order:
    Later connections to the same server verify silently
    (`Host key verified for ...`) with no prompt.
 4. **Service detection:** with `auto`, the client probes Ollama
-   (11434), then llama.cpp (8080), then port 8000 (Colibri or vLLM, told apart
+   (11434), then llama.cpp (8080), then port 8000 (vLLM or Colibri, told apart
    by fingerprinting the `/models` response), then Magnitude (10100) through the
    tunnel, skipping ports where nothing answers. For Magnitude it
    prompts for the LLM host password (masked) when the server replies `401`.

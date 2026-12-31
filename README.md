@@ -2,7 +2,7 @@
 
 Want to self-host your LLM, but would like it to be on a different (or remote) server?
 
-Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama.cpp / Colibri / vLLM / Magnitude).
+Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama.cpp / vLLM / Colibri / Magnitude).
 
 ```
 ┌────────────────┐      SSH tunnel (encrypted)      ┌──────────────────────────────┐
@@ -14,7 +14,7 @@ Generic SSH-tunneled chat client for remote LLM server (hosted by Ollama / llama
 │  No local AI   │                                  │                              │
 │  involved      │                                  │  Ollama      :11434          │
 └────────────────┘                                  │  llama.cpp   :8080           │
-                                                    │  Colibri/vLLM:8000           │
+                                                    │  vLLM/Colibri:8000           │
                                                     │  Magnitude   :10100          │
                                                     └──────────────────────────────┘
 ```
@@ -93,7 +93,7 @@ its host-key fingerprint is shown for confirmation and remembered in
 outright (delete the entry deliberately if the server was rebuilt).
 
 Service is auto-detected by probing the known remote ports
-(Ollama 11434, llama.cpp 8080, Colibri/vLLM 8000, Magnitude 10100), or pinned with
+(Ollama 11434, llama.cpp 8080, vLLM/Colibri 8000, Magnitude 10100), or pinned with
 `--service ollama|llamacpp|colibri|vllm|magnitude`. Services sharing a port
 (Colibri and vLLM both default to 8000) are told apart by fingerprinting the
 `/models` response, not by port. `--remote-port` and `--base-path`
