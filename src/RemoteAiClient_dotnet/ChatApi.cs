@@ -77,6 +77,11 @@ public sealed class ChatApi : IDisposable
         }
 
         var full = new StringBuilder();
+        // Some servers (vLLM without a reasoning parser) inline the model's
+        // <think>...</think> block in the content stream instead of sending
+        // reasoning_content separately. Route it to onReasoning so the
+        // show/hide-thinking behaviour is identical either way.
+        var think = new ThinkTagRouter(text => { full.Append(text); onContent(text); }, onReasoning);
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         using var reader = new StreamReader(stream);
         while (await reader.ReadLineAsync(ct) is { } line)
@@ -104,13 +109,71 @@ public sealed class ChatApi : IDisposable
                     if (part.TryGetProperty(field, out var r) && r.GetString() is { Length: > 0 } rt)
                         onReasoning(rt);
                 if (part.TryGetProperty("content", out var c) && c.GetString() is { Length: > 0 } text)
-                {
-                    full.Append(text);
-                    onContent(text);
-                }
+                    think.Feed(text);
             }
         }
+        think.Flush();
         return full.ToString();
+    }
+
+    /// <summary>Splits a streamed content feed into answer text and
+    /// &lt;think&gt;...&lt;/think&gt; reasoning, tolerating tags split
+    /// across stream chunks. Reasoning goes to the reasoning callback,
+    /// never into the returned answer/history.</summary>
+    private sealed class ThinkTagRouter(Action<string> onAnswer, Action<string> onReasoning)
+    {
+        private const string Open = "<think>";
+        private const string Close = "</think>";
+        private string _pending = "";
+        private bool _inThink;
+        private bool _seenAnyContent;
+
+        public void Feed(string chunk)
+        {
+            var buf = _pending + chunk;
+            _pending = "";
+            while (buf.Length > 0)
+            {
+                var tag = _inThink ? Close : Open;
+                var idx = buf.IndexOf(tag, StringComparison.Ordinal);
+                if (idx >= 0)
+                {
+                    Emit(buf[..idx]);
+                    _inThink = !_inThink;
+                    buf = buf[(idx + tag.Length)..];
+                    // Swallow one newline right after </think> (separator).
+                    if (!_inThink && buf.StartsWith("\n")) buf = buf[1..];
+                    continue;
+                }
+                // No full tag: hold back a possible partial tag at the end.
+                var hold = PartialTagSuffix(buf, tag);
+                Emit(buf[..^hold]);
+                _pending = hold > 0 ? buf[^hold..] : "";
+                break;
+            }
+        }
+
+        public void Flush()
+        {
+            if (_pending.Length > 0) Emit(_pending);
+            _pending = "";
+        }
+
+        private void Emit(string text)
+        {
+            if (text.Length == 0) return;
+            // Leading whitespace before a leading <think> is not answer text.
+            if (!_seenAnyContent && !_inThink && string.IsNullOrWhiteSpace(text)) return;
+            _seenAnyContent = true;
+            if (_inThink) onReasoning(text); else onAnswer(text);
+        }
+
+        private static int PartialTagSuffix(string buf, string tag)
+        {
+            for (var n = Math.Min(tag.Length - 1, buf.Length); n > 0; n--)
+                if (buf.EndsWith(tag[..n], StringComparison.Ordinal)) return n;
+            return 0;
+        }
     }
 
     private static string Trim(string s) => s.Length <= 300 ? s : s[..300] + "...";
