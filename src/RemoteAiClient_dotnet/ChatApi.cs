@@ -126,7 +126,7 @@ public sealed class ChatApi : IDisposable
         private const string Close = "</think>";
         private string _pending = "";
         private bool _inThink;
-        private bool _seenAnyContent;
+        private bool _seenAnswer;
 
         public void Feed(string chunk)
         {
@@ -163,12 +163,12 @@ public sealed class ChatApi : IDisposable
         {
             if (text.Length == 0) return;
             // Leading blank lines (e.g. after </think>) are not answer text.
-            if (!_seenAnyContent && !_inThink)
+            if (!_seenAnswer && !_inThink)
             {
                 text = text.TrimStart();
                 if (text.Length == 0) return;
+                _seenAnswer = true;
             }
-            _seenAnyContent = true;
             if (_inThink) onReasoning(text); else onAnswer(text);
         }
 
