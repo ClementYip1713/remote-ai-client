@@ -68,6 +68,30 @@ enough for file contents (64k+ recommended by agent harnesses).
   (which sites, download size caps, untrusted page content treated as
   data, never as instructions).
 
+## Multi-model / multi-modal (future, Dec 31, 2026)
+
+The client should not assume text-only. Future design should cover
+models and formats beyond text chat:
+
+- **Input:** text, images, audio, video, documents (PDF etc.) —
+  attach a local file, send it through the tunnel to a model that
+  accepts that modality (vision/audio models on Ollama / llama.cpp /
+  vLLM already accept image input in the OpenAI-compatible format).
+- **Output:** text, images, audio, video, other formats — save
+  generated media to a user-specified local folder, never execute or
+  open it automatically.
+- **Model capability detection:** `/v1/models` rarely declares
+  modalities; the client may need a per-service capability table or
+  a probe, and must say plainly when a model cannot take an
+  attachment instead of failing obscurely.
+- **Size discipline:** media is large; per-file caps, explicit
+  confirmation before sending big attachments through the tunnel,
+  and the same transparency rule — every file sent or received is
+  printed in the console.
+- Mixed sessions: one conversation may use a text model for chat
+  and a vision/audio model for attachments; model switching stays
+  explicit and shown in the banner/prompt.
+
 Safety philosophy carries over from v1: never mistaken (banner shows
 remote server, model, and workdir), never silent (every tool call
 visible), nothing left listening or running after exit.
