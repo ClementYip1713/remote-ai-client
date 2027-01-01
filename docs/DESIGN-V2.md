@@ -92,6 +92,34 @@ models and formats beyond text chat:
   and a vision/audio model for attachments; model switching stays
   explicit and shown in the banner/prompt.
 
+## Toolbox: separate EXEs, separate promises (Dec 31, 2026)
+
+Instead of one EXE growing mode switches, the project becomes a
+toolbox of small EXEs sharing a common library (chat loop,
+streaming, think-tag routing, model picker, masked prompts):
+
+- **RemoteAiClient.exe** — SSH-tunneled chat with your own server
+  (Ollama / llama.cpp / vLLM / Colibri / Magnitude). API never
+  exposed. This promise never dilutes: no cloud switches in this
+  EXE, ever.
+- **Cloud client EXE** (name TBD) — chat with cloud LLM APIs such
+  as OpenRouter over HTTPS. OpenRouter is OpenAI-compatible, so the
+  existing chat code works with a different base URL; this is what
+  the reserved `--api-key` flag is for (a genuine provider API
+  key). Hundreds of models incl. frontier and multi-modal, one key.
+  The filename itself is the warning label: prompts leave your
+  network and usage is billed per token — banner must say so
+  plainly, with cost display/cap as honest design. API key
+  masked-prompted, never stored by default.
+- Future tools (agent mode, etc.) slot in as their own EXE the same
+  way instead of growing one mega-client.
+
+Why separate EXEs: each command line stays simple (no flags that
+only apply in one mode), the local/remote/cloud distinction is made
+by which program you run — an explicit choice, never auto-detected
+— and the release zip is simply the toolbox (EXEs + LICENSE +
+README), still self-contained, no install.
+
 Safety philosophy carries over from v1: never mistaken (banner shows
 remote server, model, and workdir), never silent (every tool call
 visible), nothing left listening or running after exit.
